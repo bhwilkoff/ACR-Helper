@@ -124,7 +124,8 @@
   }
   function begin() { signIn(false); }
   function viewNoAccess() {
-    show([el('p', null, "This review's spreadsheet isn't shared with " + S.me.email + '.')],
+    show([el('p', null, "This review's spreadsheet isn't shared with " + S.me.email + '.')]
+      .concat(S.picked && S.sheetRefusal ? [el('p', 'muted', 'Google said: ' + S.sheetRefusal)] : []),
       [button('Ask the chair for access', 'filled', askAccess), otherAccount()]);
     sendStage({ type: 'noaccess' });
   }
@@ -598,6 +599,8 @@
       S.sheet = await API.getSpreadsheet(SID);
     } catch (e) {
       const kind = ACR.refusalKind(e.status, e.reason, e.message);
+      S.sheetRefusal = e.status + (e.reason ? ' ' + e.reason : '') + ' ' + e.message;
+      S.lastError = 'sheet: ' + S.sheetRefusal;
       if (kind === 'noaccess') { if (S.picked || MOCK) viewNoAccess(); else viewPick(); return false; }
       if (kind === 'scope') {
         show([el('p', null, 'ACR Helper needs permission to open the review spreadsheet.'),
