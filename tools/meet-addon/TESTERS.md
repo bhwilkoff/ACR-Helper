@@ -27,7 +27,9 @@ Then the tester, signed in to Chrome as that account:
    in the side panel. A tester the sheet isn't shared with presses **Ask the
    chair for access**; the chair presses **Share** in their panel (v0.9.0).
 
-Testers so far (Nov 19, 2026): benwilkoff@gmail.com; samantha@minerva.edu and cintia.kussuda@minerva.edu (roles, test users, and TEST sheet read access all read back). Send testers https://acr.humanshaped.org/testers/ for steps 4 and 5.
+Testers so far (Nov 19, 2026): benwilkoff@gmail.com; samantha@minerva.edu and cintia.kussuda@minerva.edu (roles, test users, and TEST sheet read access all read back). Dec 1, 2026 (roles only, read back with get-iam-policy; consent screen is in production, no sheet shared): gwoodspuckett, msheskin, dwilson, jwilkins, amberfeatherstone (all @minerva.edu) and ben@learningischange.com. Send testers https://acr.humanshaped.org/testers/ for steps 4 and 5.
+
+Measured Dec 1, 2026: ben@learningischange.com, with all three roles (read back), gets "There was an error installing the deployment: permission denied" on Install 15+ minutes after the grant. Not the Marketplace allowlist: its Workspace allows any app (All Users and the Learning is Change OU, read only). Cause unknown; an account in another Workspace organization may not be able to install. benwilkoff@gmail.com could install (Nov 19).
 
 Steps 1 to 3 are what the agent can do in the console; step 4 needs the
 tester's own signed-in browser; step 5's first Allow is the tester's.

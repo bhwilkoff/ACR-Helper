@@ -18,6 +18,14 @@
   itself in the side panel, lobby; returning users no window. Listing scopes fixed
   and resubmitted Nov 23. ACR Helper grants removed from both Ben accounts
   for the video: each sees consent (and gmail the picker) next time.
+- **Dec 1: APPROVED** (gwm-review, 12:21 MST): listing visible by end of day;
+  Meet functionality "within 7 business days". v0.9.3 points the add-on at the
+  REAL sheet (1uiUPx..., shared drive); TEST copy kept as testSpreadsheetId.
+  Not verified in a call (P9: no real rows in tests). Testers added (roles read
+  back): gwoodspuckett, msheskin, dwilson, jwilkins, amberfeatherstone,
+  ben@learningischange.com (its Install fails: permission denied, cause unknown;
+  Marketplace allowlist ruled out). gwoodspuckett and msheskin are commenters on
+  the real sheet (can vote, cannot chair). Committee meeting Thu Dec 3.
 - **Marketplace (Nov 27)**: rejected again 10:21 MST ("Spreadsheet is not
   accessible to create a votation"; gsmtestuser's picker said "No
   spreadsheets"). Root cause: the account hint lived in localStorage, shared
