@@ -31,6 +31,8 @@ Testers so far (Nov 19, 2026): benwilkoff@gmail.com; samantha@minerva.edu and ci
 
 Measured Dec 1, 2026: ben@learningischange.com, with all three roles (read back), gets "There was an error installing the deployment: permission denied" on Install 15+ minutes after the grant. Not the Marketplace allowlist: its Workspace allows any app (All Users and the Learning is Change OU, read only). Cause unknown; an account in another Workspace organization may not be able to install. benwilkoff@gmail.com could install (Nov 19).
 
+Dec 2, 2026: acr-reviewer@learningischange.com (all three roles read back, Cloud terms accepted) gets the same "permission denied" on Install, so it is every learningischange.com account. Also ruled out: Meet's Supplemental add-ons (Google and third-party both on). learningischange.com Chrome policy changed by Ben's choice so Claude in Chrome can drive its profiles: Developer tools = allow except force-installed (DeveloperToolsAvailability 0, was 2), and chrome://policy added to Blocked URL exceptions.
+
 Steps 1 to 3 are what the agent can do in the console; step 4 needs the
 tester's own signed-in browser; step 5's first Allow is the tester's.
 Remove a tester by deleting their roles and test-user entry and unsharing
