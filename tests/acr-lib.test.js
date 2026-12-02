@@ -112,3 +112,22 @@ test('sheetFor: Minerva accounts get the real sheet, everyone else the TEST copy
   assert.strictEqual(ACR.sheetFor('', cfg), 'TEST');
   assert.strictEqual(ACR.sheetFor('x@minerva.edu', { spreadsheetId: 'REAL' }), 'REAL');
 });
+
+test('retrying: a pick that Google has not finished granting reads after a retry', async () => {
+  const slept = [];
+  const sleep = ms => { slept.push(ms); return Promise.resolve(); };
+  let calls = 0;
+  const fn = async () => { calls++; if (calls < 3) { const e = new Error('nf'); e.status = 404; throw e; } return 'sheet'; };
+  const retryIf = e => e.status === 404;
+  assert.strictEqual(await ACR.retrying(fn, { waits: [1000, 2000, 3000], retryIf, sleep }), 'sheet');
+  assert.deepStrictEqual(slept, [1000, 2000]);
+
+  calls = -10; slept.length = 0;
+  await assert.rejects(ACR.retrying(fn, { waits: [5, 5], retryIf, sleep }), e => e.status === 404);
+  assert.deepStrictEqual(slept, [5, 5]);
+
+  slept.length = 0;
+  const other = async () => { const e = new Error('x'); e.status = 500; throw e; };
+  await assert.rejects(ACR.retrying(other, { waits: [5, 5], retryIf, sleep }), e => e.status === 500);
+  assert.deepStrictEqual(slept, []);
+});

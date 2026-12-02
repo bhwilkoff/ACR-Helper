@@ -189,6 +189,18 @@
     return domains.includes(domain) ? cfg.spreadsheetId : cfg.testSpreadsheetId;
   }
 
+  // Measured 2026-12-02 (reviewerarc@gmail.com, call xht-jpnd-swz): right
+  // after a pick, Sheets still answered 404 for the picked file; the same
+  // check a minute later read it. Retry with waits before calling it a refusal.
+  async function retrying(fn, { waits, retryIf, sleep }) {
+    for (let i = 0; ; i++) {
+      try { return await fn(); } catch (e) {
+        if (i >= waits.length || !retryIf(e)) throw e;
+        await sleep(waits[i]);
+      }
+    }
+  }
+
   function refusalKind(status, reason, message) {
     const r = String(reason || '') + ' ' + String(message || '');
     if (/SCOPE_INSUFFICIENT|insufficient authentication scopes/i.test(r)) return 'scope';
@@ -198,7 +210,7 @@
   }
 
   const lib = {
-    refusalKind, sheetFor,
+    refusalKind, sheetFor, retrying,
     STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,

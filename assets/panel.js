@@ -596,7 +596,12 @@
 
   async function checkAccess() {
     try {
-      S.sheet = await API.getSpreadsheet(SID);
+      const waits = S.picked && !MOCK ? [1000, 2000, 3000, 4000, 5000] : [];
+      if (waits.length) show([el('p', 'muted', 'Opening the spreadsheet\u2026')]);
+      S.sheet = await ACR.retrying(() => API.getSpreadsheet(SID), {
+        waits, sleep: ms => new Promise(r => setTimeout(r, ms)),
+        retryIf: e => ACR.refusalKind(e.status, e.reason, e.message) === 'noaccess',
+      });
     } catch (e) {
       const kind = ACR.refusalKind(e.status, e.reason, e.message);
       S.sheetRefusal = e.status + (e.reason ? ' ' + e.reason : '') + ' ' + e.message;
