@@ -18,6 +18,12 @@
   itself in the side panel, lobby; returning users no window. Listing scopes fixed
   and resubmitted Nov 23. ACR Helper grants removed from both Ben accounts
   for the video: each sees consent (and gmail the picker) next time.
+- **Dec 2: Meet review** (separate from the listing): Google asked to start a
+  vote with a user other than gsmtestuser, and for a preconfigured account.
+  v0.9.5: non-Minerva accounts open the TEST copy (decision 016).
+  acr-reviewer@learningischange.com (Ben made it) is Editor on the TEST copy
+  (read back). Reply with steps drafted in ben@learningischange.com, password
+  placeholder; Ben sends. Not verified in a call yet.
 - **Dec 1: APPROVED** (gwm-review, 12:21 MST): listing visible by end of day;
   Meet functionality "within 7 business days". v0.9.3 points the add-on at the
   REAL sheet (1uiUPx..., shared drive); TEST copy kept as testSpreadsheetId.
