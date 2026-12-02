@@ -178,6 +178,17 @@
 
   // Why Google refused a request: only a plain permission refusal means the
   // sheet is not shared with this person.
+  // Marketplace Meet review, 2026-12-02: Google's reviewers need a working
+  // review without ever seeing the real sheet. Accounts in realSheetDomains
+  // get the real sheet; every other account gets the TEST copy, so a
+  // reviewer's chair and guest share one sheet and one access channel.
+  function sheetFor(email, cfg) {
+    const domains = (cfg.realSheetDomains || []).map(d => String(d).toLowerCase());
+    if (!cfg.testSpreadsheetId || !domains.length) return cfg.spreadsheetId;
+    const domain = String(email || '').toLowerCase().split('@')[1] || '';
+    return domains.includes(domain) ? cfg.spreadsheetId : cfg.testSpreadsheetId;
+  }
+
   function refusalKind(status, reason, message) {
     const r = String(reason || '') + ' ' + String(message || '');
     if (/SCOPE_INSUFFICIENT|insufficient authentication scopes/i.test(r)) return 'scope';
@@ -187,7 +198,7 @@
   }
 
   const lib = {
-    refusalKind,
+    refusalKind, sheetFor,
     STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,

@@ -101,3 +101,14 @@ test('notes append on a new line with date and name', () => {
   assert.strictEqual(ACR.appendNote('NULL', 'x', 'A', d), 'Nov 20 2026, A (ACR): x');
   assert.strictEqual(ACR.appendNote('Earlier note.\n', ' Waitlist, revisit ', 'A', d), 'Earlier note.\nNov 20 2026, A (ACR): Waitlist, revisit');
 });
+
+test('sheetFor: Minerva accounts get the real sheet, everyone else the TEST copy', () => {
+  const cfg = { spreadsheetId: 'REAL', testSpreadsheetId: 'TEST', realSheetDomains: ['minerva.edu', 'minerva.kgi.edu'] };
+  assert.strictEqual(ACR.sheetFor('samantha@minerva.edu', cfg), 'REAL');
+  assert.strictEqual(ACR.sheetFor('Ben.Wilkoff@Minerva.KGI.edu', cfg), 'REAL');
+  assert.strictEqual(ACR.sheetFor('gsmtestuser@marketplacetest.net', cfg), 'TEST');
+  assert.strictEqual(ACR.sheetFor('benwilkoff@gmail.com', cfg), 'TEST');
+  assert.strictEqual(ACR.sheetFor('someone@notminerva.edu', cfg), 'TEST');
+  assert.strictEqual(ACR.sheetFor('', cfg), 'TEST');
+  assert.strictEqual(ACR.sheetFor('x@minerva.edu', { spreadsheetId: 'REAL' }), 'REAL');
+});

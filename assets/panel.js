@@ -10,7 +10,7 @@
   const $foot = document.getElementById('foot');
   const $sub = document.getElementById('sub');
   const $diag = document.getElementById('diag');
-  const SID = ACR_CONFIG.spreadsheetId;
+  let SID = ACR_CONFIG.spreadsheetId;
   const DRIVE_FILE = 'https://www.googleapis.com/auth/drive.file';
 
   const S = {
@@ -720,6 +720,11 @@
   async function afterSignIn() {
     try {
       S.me = await API.getUserInfo();
+      const sid = MOCK ? SID : ACR.sheetFor(S.me && S.me.email, ACR_CONFIG);
+      if (sid !== SID) {
+        if (S.door) { try { S.door.close(); } catch (_) {} }
+        S.door = null; S.doorOpening = null; SID = sid;
+      }
       try { if (S.me && S.me.email) sessionStorage.setItem('acr-hint', S.me.email); } catch (_) {}
       if (!(await checkAccess())) return;
       if (!S.session) await openSession();

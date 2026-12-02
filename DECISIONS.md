@@ -247,3 +247,22 @@ never sheet data. Share is view only and first lists the sheet's permissions,
 so someone already on it (an editor who skipped the picker) is never
 downgraded. Not verified: whether a drive.file token may create the permission
 in every case (domain sharing limits answer 403, shown in the panel).
+
+---
+
+## 016: The signed-in account's domain picks the sheet (2026-12-02)
+
+Accounts in `realSheetDomains` (minerva.edu, minerva.kgi.edu) open the
+real committee sheet; every other account opens the TEST copy.
+
+**Why:** Google's Meet review (Dec 2) must "create a new voting with
+another user", but the add-on had pointed only at the real sheet since
+Dec 1, and real applicant rows can never be shared with a reviewer. One
+sheet per account keeps a reviewer's chair and guest on the same sheet,
+so "Ask the chair for access" (whose channel is keyed by sheet ID) still
+reaches the chair.
+
+**How to apply:** never share the real sheet to make a test pass; share
+the TEST copy. A non-Minerva committee member would land on the TEST
+copy: add their domain to `realSheetDomains` first. `ACR.sheetFor` is
+the one place this is decided (tested in `tests/acr-lib.test.js`).

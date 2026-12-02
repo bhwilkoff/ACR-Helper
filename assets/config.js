@@ -9,8 +9,11 @@ window.ACR_CONFIG = {
   // testSpreadsheetId; never test with real rows (REQUIREMENTS P9).
   spreadsheetId: '1uiUPxkNHcAAfTWS-9y6XSbbxnpQWyJv3ZCO3Ew7vc6I',
   testSpreadsheetId: '1vQemIawJGju3Qh6ucEYqhjFLA7BDXCUr3OSB2i40UsU',
+  // Accounts here get spreadsheetId; all others (Google's reviewers, test
+  // accounts) get testSpreadsheetId (decision 016).
+  realSheetDomains: ['minerva.edu', 'minerva.kgi.edu'],
   supabaseUrl: 'https://gjnbqfcqaxfgnjodvxlr.supabase.co',
   supabaseKey: 'sb_publishable_dxhZMl5AcKpY7R4RpPeHmg_Aozw6TNO',
   scopes: 'https://www.googleapis.com/auth/drive.file openid email profile',
-  version: '0.9.4',
+  version: '0.9.5',
 };
