@@ -33,6 +33,8 @@ Measured Dec 1, 2026: ben@learningischange.com, with all three roles (read back)
 
 Dec 2, 2026: acr-reviewer@learningischange.com (all three roles read back, Cloud terms accepted) gets the same "permission denied" on Install, so it is every learningischange.com account. Also ruled out: Meet's Supplemental add-ons (Google and third-party both on). learningischange.com Chrome policy changed by Ben's choice so Claude in Chrome can drive its profiles: Developer tools = allow except force-installed (DeveloperToolsAvailability 0, was 2), and chrome://policy added to Blocked URL exceptions.
 
+**Root cause, Dec 2, 2026** (APIs Explorer, projects.deployments.install as acr-reviewer): 403 PERMISSION_DENIED, "Add-ons owned by users outside of your organization may not be installed." Google refuses test installs for any account in a Workspace organization other than the Cloud project's (Minerva). No Admin console setting in the tester's domain changes this (Google Cloud Platform Sharing Options was tried, no effect, put back to Disabled). Testers must be minerva.edu accounts or personal Google accounts (gmail).
+
 Steps 1 to 3 are what the agent can do in the console; step 4 needs the
 tester's own signed-in browser; step 5's first Allow is the tester's.
 Remove a tester by deleting their roles and test-user entry and unsharing
