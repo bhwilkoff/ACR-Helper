@@ -18,6 +18,16 @@
   itself in the side panel, lobby; returning users no window. Listing scopes fixed
   and resubmitted Nov 23. ACR Helper grants removed from both Ben accounts
   for the video: each sees consent (and gmail the picker) next time.
+- **Dec 2 VERIFIED IN MEET (call xht-jpnd-swz, 11:02-11:11)**: reviewerarc@gmail.com
+  (Ben made it; TEST Editor and tester roles read back; Cloud terms accepted with
+  Ben's OK) installed the deployment, signed in, picker listed only the TEST copy,
+  Start review as chair; benwilkoff@gmail.com joined, both voted, Reveal (Admit 1,
+  Waitlist 1), Record Waitlist; TEST-0001 read back Maybe. Bug found: first check
+  after a pick was 404 (worked on retry): v0.9.6 retries ~15 s after a pick
+  (not yet re-verified on a fresh pick). TEST decision column cleared (read back).
+  Reply to Google drafted for reviewerarc@gmail.com, [PASSWORD] for Ben; not sent.
+  learningischange.com accounts can never install the test deployment ("Add-ons
+  owned by users outside of your organization may not be installed").
 - **Dec 2: Meet review** (separate from the listing): Google asked to start a
   vote with a user other than gsmtestuser, and for a preconfigured account.
   v0.9.5: non-Minerva accounts open the TEST copy (decision 016).
