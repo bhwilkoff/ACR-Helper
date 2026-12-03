@@ -85,6 +85,7 @@ mechanism, open `.claude/skills/<name>/SKILL.md` and follow it.
 | Logging an architecture decision | `architectural-decision-log` |
 | UI work once `ADDON-DESIGN.md` exists | `binding-design-doc-discipline` |
 | Feedback on how human-shaped the add-on is | `human-shaped-review` |
+| A reviewer's demo video (Google OAuth, Marketplace, app review) | `review-demo-video` |
 | **The add-on** | |
 | Anything Meet: side panel, main stage, activities, messages between frames, testing in a call, the Marketplace | `google-meet-addon` (then `docs/MEET-ADDON.md`) |
 | Several people in one call sharing live state, turns, a queue | `live-learning-sessions` |
