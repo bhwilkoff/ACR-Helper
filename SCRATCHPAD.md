@@ -85,6 +85,14 @@ decision picker sits beside Record. Sized for the real panel, about 307 by 443
 put back in the box, so it cannot reach the wrong applicant. Verified in the
 local harness, light and dark; not in a real call.
 
+**Main stage redesign (v0.12.0, pushed for the 1:30 PM review on 2026-12-09).** Ben: "make the main stage as
+well designed as the sidebar"; "enough room to read items that have a lot of
+comments". Found: the stage zoomed to as little as 45% to fit. Done: no zoom;
+scores in two columns; notes in their own scrolling column with writer and date,
+and a notes-only view; votes in a fixed strip grouped by choice; a vote no
+longer redraws what someone is reading. Icons shared in `assets/icons.js`.
+Verified with fake data at 560 to 1600 wide, light and dark; not in a real call.
+
 ### 2026-11-27: Third rejection; root cause found (v0.9.2)
 
 - **Found**: Nov 27 rejection (gwm-review, 10:21 MST): Functionality,

@@ -143,6 +143,21 @@
     return isEmpty(before) ? line : before.replace(/\s+$/, '') + '\n' + line;
   }
 
+  // A notes cell, line by line, in the sheet's order. Only a line that carries
+  // the name and date noteLine writes gets an author: the lines after it may be
+  // someone else's, typed straight into the sheet, so they get none.
+  function parseNotes(value) {
+    const out = [];
+    for (const line of String(value || '').split(/\r?\n/)) {
+      const m = /^([A-Z][a-z]{2} \d{1,2} \d{4}), (.+?) \(ACR\): (.*)$/.exec(line);
+      const last = out[out.length - 1];
+      if (m) out.push({ date: m[1], by: m[2], text: m[3] });
+      else if (last && !last.by) last.text += '\n' + line;
+      else if (line.trim()) out.push({ text: line });
+    }
+    return out.map(n => Object.assign(n, { text: n.text.trim() }));
+  }
+
   // rows: data rows only (header removed); returns index or -1
   function nextUndecided(rows, headers, from) {
     const di = columnIndex(headers).get(headerKey(DECISION_COLUMN));
@@ -211,7 +226,7 @@
 
   const lib = {
     refusalKind, sheetFor, retrying,
-    STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote,
+    STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote, parseNotes,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,
     columnLetter, quoteTab,

@@ -131,3 +131,13 @@ test('retrying: a pick that Google has not finished granting reads after a retry
   await assert.rejects(ACR.retrying(other, { waits: [5, 5], retryIf, sleep }), e => e.status === 500);
   assert.deepStrictEqual(slept, []);
 });
+
+test('notes: an ACR line names its writer; hand-typed lines never borrow one', () => {
+  const cell = 'TEST typed by hand\n\nsecond paragraph\n' + ACR.appendNote('', 'TEST hello: again', 'Test Member', new Date(2026, 11, 9)) + '\nTEST typed later';
+  assert.deepStrictEqual(ACR.parseNotes(cell), [
+    { text: 'TEST typed by hand\n\nsecond paragraph' },
+    { date: 'Dec 9 2026', by: 'Test Member', text: 'TEST hello: again' },
+    { text: 'TEST typed later' },
+  ]);
+  assert.deepStrictEqual(ACR.parseNotes(''), []);
+});

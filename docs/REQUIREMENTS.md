@@ -81,6 +81,12 @@ applicant data somewhere new. The links open in a new browser tab.
     FA Tier, Scholarship/Grant, Loan, WS.
   - **Notes**: Notes from Admissions, Notes from Enrollment team, Notes
     from Financial Aid.
+  The first and last name are the headline, not repeated in Profile. The
+  three notes columns have their own column on the stage. A line ACR
+  Helper wrote shows its writer and date; a line typed in the sheet never
+  borrows them. Text is never shrunk to fit: long notes scroll, and one
+  button shows only the notes (Ben, December 9, 2026: "provide enough room
+  to read items that have a lot of comments").
 - R5a. Columns are found **by header name, not letter**, so a tab with
   columns in another order (Regular Decision) still works. A listed
   header the tab lacks is skipped and named once in `?diag=1`.
@@ -97,8 +103,7 @@ applicant data somewhere new. The links open in a new browser tab.
   left out entirely, label and all. A group with nothing left is left
   out. Nothing is ever shown as "N/A" or guessed.
 - R9. The stage fits Meet's stage at 560x315, 805x455, and 1280x720
-  without scrolling sideways (measured fit-to-stage step,
-  `google-meet-addon` skill, "Fitting content").
+  without scrolling sideways, with type at 12px or more.
 - R10. Each member's panel also shows the applicant compactly and holds
   their vote buttons, so a member can vote with the main stage hidden.
 

@@ -19,74 +19,183 @@
     root.replaceChildren(el('div', 'stage-msg', text));
   }
 
+  // Three fixed regions: who, what the sheet says, and the votes. Only the
+  // region that changed is redrawn, so a vote never moves what someone is reading.
+  let drawn = null;
+  let wide = false;
+
   function renderApplicant(v) {
     const a = v.applicant;
-    const wrap = el('div', 'stage-view');
-    const head = el('div', 'app-head');
-    head.append(el('h1', 'app-name', a.name || a.id));
-    head.append(el('span', 'app-id', a.id));
-    if (v.tab) head.append(el('span', 'app-tab', v.tab));
-    if (v.position) head.append(el('span', 'app-pos', v.position.n + ' of ' + v.position.total));
-    wrap.append(head);
-
-    const links = el('div', 'links');
-    for (const l of ACR.buildLinks(a.id, a.pk)) {
-      if (l.url) {
-        const link = el('a', 'link-btn', l.label);
-        link.href = l.url;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.referrerPolicy = 'no-referrer';
-        links.append(link);
-      } else {
-        links.append(el('span', 'link-btn bad', l.label + ': ' + l.error));
+    const key = JSON.stringify([a, v.tab, v.position]);
+    if (!drawn || drawn.key !== key || !drawn.view.isConnected) {
+      const same = drawn && drawn.id === a.id && drawn.view.isConnected;
+      if (!same) wide = false;
+      const scrolled = same ? Array.from(drawn.view.querySelectorAll('.pane'), p => [p.dataset.pane, p.scrollTop]) : [];
+      const bodyTop = same ? drawn.view.querySelector('.s-body').scrollTop : 0;
+      const view = el('div', 'stage-view');
+      const foot = el('div', 's-foot');
+      view.append(stageHead(v), stageBody(a), foot);
+      root.replaceChildren(view);
+      drawn = { key, id: a.id, view, foot };
+      setWide(wide);
+      view.querySelector('.s-body').scrollTop = bodyTop;
+      for (const [name, top] of scrolled) {
+        const p = view.querySelector('.pane[data-pane="' + name + '"]');
+        if (p) p.scrollTop = top;
       }
     }
-    wrap.append(links);
-
-    const groups = el('div', 'groups');
-    for (const g of a.groups) {
-      const box = el('section', 'group g-' + g.title.toLowerCase().replace(/\W+/g, '-') + (g.title === 'Notes' ? ' notes' : ''));
-      box.append(el('h2', null, g.title));
-      const dl = el('dl');
-      for (const f of g.fields) { dl.append(el('dt', null, f.label), el('dd', null, f.value)); }
-      box.append(dl);
-      groups.append(box);
-    }
-    wrap.append(groups);
-
-    if (v.votes) wrap.append(renderVotes(v.votes));
-    if (v.recorded) wrap.append(el('div', 'recorded c-' + v.recorded, 'Recorded: ' + v.recorded));
-    else if (a.decisionCell && !v.votes) wrap.append(el('div', 'recorded muted', 'In the sheet: ' + a.decisionCell + (a.decision ? ' (' + a.decision + ')' : '')));
-    root.replaceChildren(wrap);
+    drawn.foot.replaceChildren(...stageFoot(v));
+    drawn.foot.hidden = !drawn.foot.childElementCount;
+    markMore();
   }
 
-  function renderVotes(vs) {
-    const box = el('section', 'votes');
-    if (!vs.revealed) {
-      box.append(el('div', 'votes-line', vs.voters.length + ' of ' + vs.total + ' have voted'));
-      const row = el('div', 'voters');
-      for (const n of vs.voters) row.append(el('span', 'chip', n));
-      if (vs.voters.length) box.append(row);
-    } else {
-      const counts = el('div', 'counts');
-      const t = ACR.tally(vs.revealed);
-      for (const c of ACR.VOTES) counts.append(el('span', 'c-' + c, c + ' ' + t[c]));
-      box.append(counts);
-      const row = el('div', 'voters');
-      for (const r of vs.revealed) {
-        const chip = el('span', 'chip', r.name + ' ');
-        chip.append(el('b', 'c-' + r.choice, r.choice));
-        row.append(chip);
+  function stageHead(v) {
+    const a = v.applicant;
+    const head = el('header', 's-head');
+    const who = el('div', 's-who');
+    who.append(el('h1', null, a.name || a.id));
+    who.append(el('p', 'muted', [a.id, v.tab, v.position && v.position.n + ' of ' + v.position.total].filter(Boolean).join(' · ')));
+    const links = el('nav', 's-links');
+    for (const l of ACR.buildLinks(a.id, a.pk)) {
+      if (!l.url) { links.append(el('span', 's-link bad', l.label + ': ' + l.error)); continue; }
+      const link = el('a', 's-link', l.label);
+      link.append(ACR_ICON('open'));
+      link.href = l.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.referrerPolicy = 'no-referrer';
+      links.append(link);
+    }
+    head.append(who, links);
+    return head;
+  }
+
+  // The name is the headline, so it is not repeated in Profile.
+  const IN_HEAD = ['first name', 'last name'];
+  // A rule after each family of scores, and weight on the sheet's own averages.
+  const ENDS_FAMILY = ['average on first 4 challenges', 'expression score', 'average accomplishment score'];
+  const SUMMARY = ['average on first 4 challenges', 'average accomplishment score', 'overall score'];
+
+  // A region that scrolls on its own, by wheel or keyboard.
+  function pane(box, name) {
+    box.classList.add('pane');
+    box.dataset.pane = name;
+    box.tabIndex = 0;
+    box.setAttribute('role', 'region');
+    box.setAttribute('aria-label', name);
+    return box;
+  }
+
+  function card(title, cls) {
+    const box = el('section', 's-card ' + (cls || ''));
+    const h = el('h2');
+    h.append(ACR_ICON(title), el('span', null, title));
+    box.append(h);
+    return box;
+  }
+
+  function stageBody(a) {
+    const body = el('div', 's-body');
+    const groups = new Map(a.groups.map(g => [g.title, g.fields]));
+    const data = pane(el('div', 's-data'), 'Applicant data');
+    for (const title of ['Scores', 'Profile', 'Financial aid']) {
+      const fields = (groups.get(title) || []).filter(f => !IN_HEAD.includes(ACR.headerKey(f.label)));
+      if (!fields.length) continue;
+      const box = card(title, title === 'Scores' ? 'scores' : title === 'Financial aid' ? 'aid' : '');
+      const dl = el('dl');
+      for (const f of fields) {
+        const k = ACR.headerKey(f.label);
+        const row = el('div', (SUMMARY.includes(k) ? 'sum ' : '') + (title === 'Scores' && ENDS_FAMILY.includes(k) ? 'ends' : ''));
+        row.append(el('dt', null, f.label), el('dd', null, f.value));
+        dl.append(row);
       }
-      box.append(row);
+      box.append(dl);
+      data.append(box);
+    }
+    body.append(data);
+    const notes = groups.get('Notes');
+    if (notes) { body.append(notesCard(notes)); body.classList.add('has-notes'); }
+    return body;
+  }
+
+  function notesCard(fields) {
+    const box = pane(card('Notes', 's-notes'), 'Notes');
+    const b = el('button', 's-wide');
+    b.type = 'button';
+    b.addEventListener('click', () => { setWide(!wide); markMore(); });
+    box.querySelector('h2').append(b);
+    for (const f of fields) {
+      const part = el('div', 's-source');
+      part.append(el('h3', null, f.label));
+      for (const n of ACR.parseNotes(f.value)) {
+        const note = el('article', n.by ? 'signed' : '');
+        if (n.by) {
+          const meta = el('p', 's-by');
+          meta.append(el('strong', null, n.by), el('span', 'muted', n.date));
+          note.append(meta);
+        }
+        note.append(el('p', 's-text', n.text));
+        part.append(note);
+      }
+      box.append(part);
     }
     return box;
   }
 
+  function setWide(on) {
+    wide = on;
+    const body = root.querySelector('.s-body');
+    const b = root.querySelector('.s-wide');
+    if (!body || !b) return;
+    body.classList.toggle('wide', on);
+    b.replaceChildren(ACR_ICON(on ? 'shrink' : 'expand'));
+    b.title = on ? 'Show everything' : 'Show only notes';
+    b.setAttribute('aria-label', b.title);
+  }
+
+  // Fades the bottom edge of anything with more to scroll to.
+  function markMore() {
+    for (const p of root.querySelectorAll('.pane, .s-body')) {
+      p.classList.toggle('more', p.scrollHeight - p.clientHeight - p.scrollTop > 4);
+    }
+  }
+  root.addEventListener('scroll', markMore, true);
+
+  function stageFoot(v) {
+    const out = [];
+    const vs = v.votes;
+    if (vs && !vs.revealed) {
+      const row = el('div', 's-voting');
+      row.append(el('strong', null, vs.voters.length + ' of ' + vs.total + ' have voted'));
+      for (const n of vs.voters) row.append(el('span', 's-chip', n));
+      out.push(row);
+    }
+    if (vs && vs.revealed) {
+      const t = ACR.tally(vs.revealed);
+      const row = el('div', 's-tally');
+      for (const c of ACR.VOTES) {
+        const box = el('div', 's-count v-' + c + (t[c] ? '' : ' none'));
+        const top = el('p', 's-count-top');
+        top.append(ACR_ICON(c), el('span', null, c), el('strong', null, String(t[c])));
+        box.append(top);
+        const names = vs.revealed.filter(r => r.choice === c).map(r => r.name);
+        if (names.length) box.append(el('p', 's-names', names.join(', ')));
+        row.append(box);
+      }
+      out.push(row);
+    }
+    if (v.recorded) {
+      const done = el('div', 's-recorded v-' + v.recorded);
+      done.append(ACR_ICON(v.recorded), el('span', null, 'Recorded: ' + v.recorded));
+      out.push(done);
+    } else if (v.applicant.decisionCell && !vs) {
+      out.push(el('div', 'muted', 'In the sheet: ' + v.applicant.decisionCell + (v.applicant.decision ? ' (' + v.applicant.decision + ')' : '')));
+    }
+    return out;
+  }
+
   function render(v) {
     lastView = v;
-    root.style.zoom = '';
     switch (v && v.type) {
       case 'applicant': renderApplicant(v); break;
       case 'noaccess': msg("This review's spreadsheet isn't shared with you. Ask for access in the side panel."); break;
@@ -98,18 +207,7 @@
       case 'error': msg('Something went wrong: ' + v.message); break;
       default: msg('Joining the review…');
     }
-    fit();
     updateDiag();
-  }
-
-  function fit() {
-    const view = root.firstElementChild;
-    if (!view || view.classList.contains('stage-msg')) return;
-    const avail = window.innerHeight - (DIAG ? 40 : 0);
-    root.style.zoom = '1';
-    const h = Math.max(view.getBoundingClientRect().height, view.scrollHeight) + 8;
-    const z = h > avail ? Math.max(0.45, avail / h) : 1;
-    root.style.zoom = String(z);
   }
 
   function updateDiag() {
@@ -117,7 +215,7 @@
     diagEl.hidden = false;
     diagEl.textContent = 'v' + ACR_CONFIG.version + ' view=' + (lastView ? lastView.type : 'none') +
       ' lastMsg=' + (lastMsgAt ? Math.round((Date.now() - lastMsgAt) / 1000) + 's ago' : 'never') +
-      ' zoom=' + (root.style.zoom || '1');
+      ' size=' + window.innerWidth + 'x' + window.innerHeight;
   }
 
   function onMessage(text) {
@@ -125,7 +223,7 @@
     try { render(JSON.parse(text)); } catch (e) { render({ type: 'error', message: 'Bad message from panel' }); }
   }
 
-  window.addEventListener('resize', () => { if (lastView) render(lastView); });
+  window.addEventListener('resize', () => { markMore(); updateDiag(); });
   window.ACR_STAGE = { render, onMessage };
 
   if (HARNESS) {
