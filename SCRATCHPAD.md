@@ -65,6 +65,15 @@
 - **Note format**: the note line keeps the existing date-only stamp
   ("Dec 9 2026, Name (ACR): ..."); no clock time was added.
 
+**Later the same day (v0.10.1, pushed: Ben, "Yes. We have a review later today and this tool has to be ready for it!").** Ben, alone in a real call
+after pressing Start review: "it doesn't show that I am the chair anywhere.
+Am I the chair? How would I know?" Found: the panel named the chair only to
+members, and the handover menu was hidden when alone and sat below the fold.
+Done: a chair line under the applicant's name on every panel ("Chair: you",
+with the Make chair menu or "No one else has ACR Helper open"), also on the
+all-decided screen. Verified in the local harness (alone, joined, handover,
+reveal by the new chair); a handover in a real call is still unverified.
+
 ### 2026-11-27: Third rejection; root cause found (v0.9.2)
 
 - **Found**: Nov 27 rejection (gwm-review, 10:21 MST): Functionality,

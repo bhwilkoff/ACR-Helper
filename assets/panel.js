@@ -319,7 +319,7 @@
     const i = rowIndexOf(sv.sheetRow);
     if (i < 0) {
       sendStage({ type: 'done' });
-      return show([el('p', null, 'Every applicant on this tab has a decision.')], sv.isChair ? [button('Back to the first applicant', '', () => goTo(0))] : []);
+      return show([el('p', null, 'Every applicant on this tab has a decision.')].concat(chairLine(sv)), sv.isChair ? [button('Back to the first applicant', '', () => goTo(0))] : []);
     }
     if (sv.recorded) {
       const col = ACR.columnIndex(S.headers).get(ACR.headerKey(ACR.DECISION_COLUMN));
@@ -331,7 +331,7 @@
 
     const head = el('div', 'compact');
     head.append(el('h2', 'app-name', a.name || a.id), el('div', 'muted', a.id + ' · ' + sv.n + ' of ' + sv.total + ' · ' + sv.tab));
-    const nodes = accessRequests().concat([head, linkRow(a)]);
+    const nodes = accessRequests().concat([head], chairLine(sv), [linkRow(a)]);
 
     if (sv.recorded) {
       nodes.push(el('p', 'recorded c-' + sv.recorded, 'Recorded: ' + sv.recorded));
@@ -357,8 +357,7 @@
       if (!sv.isChair) nodes.push(el('p', 'muted', sv.chair.name + ' records the committee\'s decision.'));
     }
     if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', 'In the sheet: ' + a.decisionCell + (a.decision ? ' (' + a.decision + ')' : '')));
-    if (!sv.isChair) nodes.push(el('p', 'muted', 'Chair: ' + sv.chair.name));
-    show(nodes.concat(sv.isChair ? chairMain(sv).concat(handOverPicker(sv), [goToRow(sv)]) : []), sv.isChair ? chairControls(sv, a, i) : []);
+    show(nodes.concat(sv.isChair ? chairMain(sv).concat([goToRow(sv)]) : []), sv.isChair ? chairControls(sv, a, i) : []);
     updateNotes(sv, i);
   }
 
@@ -376,31 +375,38 @@
     return [el('h3', 'label', 'Committee decision'), grid];
   }
 
-  // The chair can make anyone present the chair, with every control (Ben, 2026-12-09).
-  function handOverPicker(sv) {
-    const out = [];
-    if (sv.offerError) out.push(el('p', 'error', sv.offerError));
+  // Every panel names the chair, at the top where it needs no scrolling. The
+  // chair can make anyone present the chair, with every control (Ben, 2026-12-09).
+  function chairLine(sv) {
+    if (!sv.isChair) return [el('p', 'muted chair-line', 'Chair: ' + sv.chair.name)];
+    const row = el('div', 'chair-line');
     if (sv.offer) {
-      const row = el('div', 'small-row');
       row.append(el('span', 'muted', 'Handing the chair to ' + sv.offer.name + '\u2026'),
         button('Cancel', 'small', () => S.session.cancelHandOver()));
-      return out.concat([row]);
+      return [row];
     }
+    row.append(el('span', null, 'Chair: you'));
+    const out = [row];
+    if (sv.offerError) out.push(el('p', 'error', sv.offerError));
     const others = sv.people.filter(p => p.email !== S.me.email);
-    if (!others.length) return out;
-    const box = el('div', 'goto');
+    if (!others.length) {
+      row.append(el('span', 'muted', 'No one else has ACR Helper open'));
+      return out;
+    }
     const sel = el('select');
     sel.setAttribute('aria-label', 'Make chair');
     const none = el('option', null, 'Choose someone'); none.value = ''; sel.append(none);
     for (const p of others) { const o = el('option', null, p.name); o.value = p.email; sel.append(o); }
+    if (others.some(p => p.email === S.nextChair)) sel.value = S.nextChair;
     const go = button('Make chair', 'small', () => {
       const p = others.find(x => x.email === sel.value);
+      S.nextChair = '';
       if (p) act(() => S.session.handOver(p));
     });
-    go.disabled = true;
-    sel.addEventListener('change', () => { go.disabled = !sel.value || S.busy; });
-    box.append(el('span', 'muted', 'Chair'), sel, go);
-    return out.concat([box]);
+    go.disabled = !sel.value || S.busy;
+    sel.addEventListener('change', () => { S.nextChair = sel.value; go.disabled = !sel.value || S.busy; });
+    row.append(sel, go);
+    return out;
   }
 
   // The chair writes every note, its own and the ones members send it, one at a

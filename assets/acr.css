@@ -111,6 +111,9 @@ select, input { font: inherit; min-height: 36px; padding: 0 8px; border-radius: 
 .panel .counts { flex-wrap: wrap; gap: 4px 12px; }
 .goto { display: flex; align-items: center; gap: 8px; margin-top: 16px; }
 .goto input { width: 72px; }
+.chair-line { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 6px 0; }
+.chair-line select { flex: 1 1 110px; min-width: 0; min-height: 32px; }
+.chair-line .btn.small { flex: 0 0 auto; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .signin { padding: 24px; }
 .notes-box { padding: 8px 16px; border-top: 1px solid var(--line); display: grid; gap: 6px; }
