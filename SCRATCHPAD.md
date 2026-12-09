@@ -74,6 +74,17 @@ with the Make chair menu or "No one else has ACR Helper open"), also on the
 all-decided screen. Verified in the local harness (alone, joined, handover,
 reveal by the new chair); a handover in a real call is still unverified.
 
+**Side panel redesign (v0.11.0, pushed for the review on 2026-12-09).** Ben: "clean up the sidebar
+a little and introduce a little better design there (icons, better button
+design, etc.)"; "Make sure you are designing the 'Notes from Admissions' and
+the 'write a note' area". Done: the three links are on the main stage only
+(in the chair's panel if the stage would not open); chair and notes cards;
+icons on votes; one filled button; Previous, number, and Skip in one row; the
+decision picker sits beside Record. Sized for the real panel, about 307 by 443
+(Ben's screenshot). A note that fails after the call moves on is shown, never
+put back in the box, so it cannot reach the wrong applicant. Verified in the
+local harness, light and dark; not in a real call.
+
 ### 2026-11-27: Third rejection; root cause found (v0.9.2)
 
 - **Found**: Nov 27 rejection (gwm-review, 10:21 MST): Functionality,

@@ -310,5 +310,7 @@ stage columns (R5), decision column and words (R21), cell note (R24),
 tab choice and order (R12, R12a).
 
 - O7, answered: the Fast review and Integrity check links built from
-  the sheet (R6) appear on both the main stage and the side panel; the
+  the sheet (R6) appear on the main stage only (Ben, December 9, 2026:
+  "do we need them on the add-on sidebar as well?"), and in the chair's
+  side panel if the main stage would not open; the
   "Video Recordings" and "Fast Review Page" columns are not shown.

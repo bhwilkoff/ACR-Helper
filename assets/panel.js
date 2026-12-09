@@ -26,8 +26,35 @@
     if (text !== undefined && text !== null) e.textContent = text;
     return e;
   }
-  function button(text, cls, onClick) {
+  // Line icons, 24 by 24, drawn in the button's own color.
+  const ICONS = {
+    Admit: 'M5 12.5l4.5 4.5L19 7.5',
+    Waitlist: 'M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 0 0 0-17M12 7.5V12l3 2',
+    Reject: 'M6.5 6.5l11 11M17.5 6.5l-11 11',
+    Discuss: 'M4 5h16v11h-9l-4 3.5V16H4z',
+    chair: 'M4 18.5h16M4.5 15L3.5 7l5 3.5L12 5l3.5 5.5l5-3.5l-1 8z',
+    reveal: 'M2.5 12S6 5.5 12 5.5S21.5 12 21.5 12S18 18.5 12 18.5S2.5 12 2.5 12M12 9.2a2.8 2.8 0 1 0 0 5.6a2.8 2.8 0 0 0 0-5.6',
+    again: 'M5 12a7 7 0 1 0 2.2-5.1M7.5 3v4.2h4.2',
+    prev: 'M14.5 6l-6 6l6 6',
+    next: 'M9.5 6l6 6l-6 6',
+    note: 'M4.5 19.5l1-4.2L16 4.8l3.2 3.2L8.7 18.5zM13.5 7.3l3.2 3.2',
+    stage: 'M3.5 5h17v11.5h-17zM8.5 20h7',
+    start: 'M8 5.5v13l10.5-6.5z',
+  };
+  function icon(name) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONS[name]);
+    svg.append(path);
+    return svg;
+  }
+  function button(text, cls, onClick, iconName) {
     const b = el('button', 'btn' + (cls ? ' ' + cls : ''), text);
+    if (iconName) b.prepend(icon(iconName));
     b.type = 'button';
     b.disabled = S.busy;
     b.addEventListener('click', onClick);
@@ -293,7 +320,7 @@
     sel.addEventListener('change', () => { S.lobbyTab = sel.value; });
     show(accessRequests().concat([el('p', 'muted', 'No review is running in this call yet.'), field,
       el('p', 'muted', 'Starting makes you chair: everyone who joins sees the applicant you choose.')]),
-      [button('Start review', 'filled', () => startReview(sel.value))]);
+      [button('Start review', 'filled', () => startReview(sel.value), 'start')]);
     sendStage({ type: 'waiting' });
   }
 
@@ -330,15 +357,17 @@
     if (S.confirm) return renderConfirm(a);
 
     const head = el('div', 'compact');
-    head.append(el('h2', 'app-name', a.name || a.id), el('div', 'muted', a.id + ' · ' + sv.n + ' of ' + sv.total + ' · ' + sv.tab));
-    const nodes = accessRequests().concat([head], chairLine(sv), [linkRow(a)]);
+    head.append(el('h2', 'app-name', a.name || a.id), el('div', 'muted', a.id + ' · ' + sv.tab + (sv.isChair ? '' : ' · ' + sv.n + ' of ' + sv.total)));
+    // The links live on the main stage; they come here only if it would not open.
+    const nodes = accessRequests().concat([head], chairLine(sv), S.stageError ? [linkRow(a)] : []);
 
     if (sv.recorded) {
       nodes.push(el('p', 'recorded c-' + sv.recorded, 'Recorded: ' + sv.recorded));
     } else if (!sv.revealed) {
       const grid = el('div', 'vote-grid');
       for (const c of ACRSession.CHOICES) {
-        const b = el('button', 'vote-btn c-' + c, c);
+        const b = el('button', 'vote-btn v-' + c, c);
+        b.prepend(icon(c));
         b.type = 'button';
         b.setAttribute('aria-pressed', String(sv.myVote === c));
         b.addEventListener('click', () => act(() => S.session.vote(c)));
@@ -357,56 +386,70 @@
       if (!sv.isChair) nodes.push(el('p', 'muted', sv.chair.name + ' records the committee\'s decision.'));
     }
     if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', 'In the sheet: ' + a.decisionCell + (a.decision ? ' (' + a.decision + ')' : '')));
-    show(nodes.concat(sv.isChair ? chairMain(sv).concat([goToRow(sv)]) : []), sv.isChair ? chairControls(sv, a, i) : []);
+    const refocus = document.activeElement && document.activeElement.id === 'go-to';
+    show(nodes, sv.isChair ? chairControls(sv, a, i) : []);
+    if (refocus) { const n = document.getElementById('go-to'); if (n) n.focus(); }
     updateNotes(sv, i);
   }
 
-  function chairMain(sv) {
-    if (!sv.revealed || sv.recorded) return [];
+  function decisionPicker() {
     S.pick = ACR.DECISIONS.includes(S.pick) ? S.pick : null;
-    const grid = el('div', 'vote-grid three');
+    const grid = el('div', 'decide');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', 'Committee decision');
     for (const d of ACR.DECISIONS) {
-      const b = el('button', 'vote-btn c-' + d, d);
+      const b = el('button', 'vote-btn v-' + d, d);
+      b.prepend(icon(d));
       b.type = 'button';
       b.setAttribute('aria-pressed', String(S.pick === d));
       b.addEventListener('click', () => { S.pick = d; render(); });
       grid.append(b);
     }
-    return [el('h3', 'label', 'Committee decision'), grid];
+    return grid;
   }
 
   // Every panel names the chair, at the top where it needs no scrolling. The
   // chair can make anyone present the chair, with every control (Ben, 2026-12-09).
   function chairLine(sv) {
-    if (!sv.isChair) return [el('p', 'muted chair-line', 'Chair: ' + sv.chair.name)];
-    const row = el('div', 'chair-line');
+    const card = el('section', 'chair' + (sv.isChair ? ' mine' : ''));
+    const badge = el('span', 'chair-badge');
+    badge.append(icon('chair'));
+    const who = el('div', 'chair-who');
+    who.append(el('span', 'chair-label', 'Chair'), el('strong', null, sv.isChair ? 'You' : sv.chair.name));
+    card.append(badge, who);
+    if (!sv.isChair) return [card];
     if (sv.offer) {
-      row.append(el('span', 'muted', 'Handing the chair to ' + sv.offer.name + '\u2026'),
-        button('Cancel', 'small', () => S.session.cancelHandOver()));
-      return [row];
+      card.append(button('Cancel', 'small', () => S.session.cancelHandOver()),
+        el('p', 'chair-more muted', 'Handing the chair to ' + sv.offer.name + '\u2026'));
+      return [card];
     }
-    row.append(el('span', null, 'Chair: you'));
-    const out = [row];
-    if (sv.offerError) out.push(el('p', 'error', sv.offerError));
     const others = sv.people.filter(p => p.email !== S.me.email);
     if (!others.length) {
-      row.append(el('span', 'muted', 'No one else has ACR Helper open'));
-      return out;
+      card.append(el('p', 'chair-alone muted', 'No one else has ACR Helper open'));
+    } else {
+      const change = button(S.chairOpen ? 'Close' : 'Change', 'small', () => { S.chairOpen = !S.chairOpen; S.nextChair = ''; render(); });
+      change.setAttribute('aria-expanded', String(!!S.chairOpen));
+      change.setAttribute('aria-label', S.chairOpen ? 'Close' : 'Change the chair');
+      card.append(change);
     }
+    if (sv.offerError) card.append(el('p', 'chair-more error', sv.offerError));
+    if (!others.length || !S.chairOpen) return [card];
     const sel = el('select');
-    sel.setAttribute('aria-label', 'Make chair');
+    sel.setAttribute('aria-label', 'New chair');
     const none = el('option', null, 'Choose someone'); none.value = ''; sel.append(none);
     for (const p of others) { const o = el('option', null, p.name); o.value = p.email; sel.append(o); }
     if (others.some(p => p.email === S.nextChair)) sel.value = S.nextChair;
     const go = button('Make chair', 'small', () => {
       const p = others.find(x => x.email === sel.value);
-      S.nextChair = '';
+      S.nextChair = ''; S.chairOpen = false;
       if (p) act(() => S.session.handOver(p));
     });
     go.disabled = !sel.value || S.busy;
     sel.addEventListener('change', () => { S.nextChair = sel.value; go.disabled = !sel.value || S.busy; });
+    const row = el('div', 'chair-more chair-pick');
     row.append(sel, go);
-    return out;
+    card.append(row);
+    return [card];
   }
 
   // The chair writes every note, its own and the ones members send it, one at a
@@ -440,27 +483,42 @@
   const $noteStatus = document.getElementById('note-status');
   const $noteForm = document.getElementById('note-form');
   const $noteOpen = document.getElementById('note-open');
-  $noteOpen.addEventListener('click', () => {
-    $noteForm.hidden = !$noteForm.hidden;
-    $noteOpen.textContent = $noteForm.hidden ? 'Write a note' : 'Close';
-    if (!$noteForm.hidden) $noteText.focus();
-  });
+  const $noteClose = document.getElementById('note-close');
+  const $noteDone = document.getElementById('note-done');
+  document.getElementById('note-badge').append(icon('note'));
+  $noteClose.append(icon('Reject'));
+  $noteDone.prepend(icon('Admit'));
+  function noteForm(open) {
+    $noteForm.hidden = !open;
+    $noteOpen.hidden = open;
+    $noteAdd.disabled = !$noteText.value.trim();
+    if (open) { $noteDone.hidden = true; $noteStatus.hidden = true; document.getElementById('note-by').textContent = 'Signed ' + S.me.name; }
+  }
+  $noteOpen.addEventListener('click', () => { noteForm(true); $noteText.focus(); });
+  $noteClose.addEventListener('click', () => { noteForm(false); $noteOpen.focus(); });
+  let noteBusy = false;
+  $noteText.addEventListener('input', () => { $noteAdd.disabled = noteBusy || !$noteText.value.trim(); });
   let notesFor = null;
   function updateNotes(sv, i) {
     const on = !!(sv && !S.confirm && i >= 0);
     $notes.hidden = !on;
     const key = sv ? sv.tab + '|' + sv.sheetRow : null;
     if (key !== notesFor) {
-      notesFor = key; $noteText.value = ''; $noteStatus.textContent = '';
-      $noteForm.hidden = true; $noteOpen.textContent = 'Write a note';
+      notesFor = key; $noteText.value = '';
+      $noteStatus.hidden = true; $noteDone.hidden = true;
+      noteForm(false);
     }
   }
   $noteAdd.addEventListener('click', async () => {
     const text = $noteText.value.trim();
     const sv = S.sv;
     if (!text || !sv) return;
+    const key = notesFor;
+    noteBusy = true;
     $noteAdd.disabled = true;
-    $noteStatus.textContent = 'Adding\u2026';
+    $noteAdd.textContent = 'Adding\u2026';
+    $noteStatus.hidden = true;
+    let error = null;
     try {
       if (sv.isChair) {
         await writeNote(sv.tab, sv.sheetRow, text, S.me.name);
@@ -468,31 +526,60 @@
       } else {
         await S.session.sendNote({ tab: sv.tab, sheetRow: sv.sheetRow, text });
       }
-      $noteText.value = '';
-      $noteStatus.textContent = 'Added.';
-    } catch (e) {
-      $noteStatus.textContent = 'Not added: ' + e.message;
-    } finally {
-      $noteAdd.disabled = false;
+    } catch (e) { error = e; }
+    noteBusy = false;
+    $noteAdd.textContent = 'Add note';
+    $noteAdd.disabled = !$noteText.value.trim();
+    if (error) {
+      // If the call has moved on, the words are shown but never put back in the
+      // box: there they could be added to the wrong applicant.
+      const moved = key !== notesFor;
+      noteForm(true);
+      $noteStatus.textContent = 'Not added' + (moved ? ' to the previous applicant' : '') + ': ' + error.message + (moved ? ' Your note: ' + text : '');
+      $noteStatus.hidden = false;
+    } else if (key === notesFor) {
+      if ($noteText.value.trim() === text) { $noteText.value = ''; noteForm(false); }
+      $noteDone.hidden = false;
     }
   });
 
-  function goToRow(sv) {
-    const box = el('div', 'goto');
+  // Previous, the applicant's number (type another and press Go), and Skip.
+  // A half-typed number survives redraws, and only Go or Enter moves the call.
+  function pager(sv, i) {
+    const row = el('form', 'pager');
+    const prev = button('', 'round', () => goTo(i - 1), 'prev');
+    prev.setAttribute('aria-label', 'Previous'); prev.title = 'Previous';
+    prev.disabled = i <= 0 || S.busy;
+    const next = button('', 'round', () => goTo(i + 1), 'next');
+    next.setAttribute('aria-label', 'Skip'); next.title = 'Skip';
+    next.disabled = i >= S.rows.length - 1 || S.busy;
+    const key = sv.tab + '|' + sv.sheetRow;
+    if (S.goFor !== key) { S.goFor = key; S.goDraft = null; }
     const input = el('input');
-    input.type = 'number'; input.min = '1'; input.max = String(S.rows.length); input.placeholder = String(sv.n);
-    input.setAttribute('aria-label', 'Applicant number');
-    const go = button('Go', 'small', () => { const n = Number(input.value); if (n >= 1 && n <= S.rows.length) goTo(n - 1); });
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') go.click(); });
-    box.append(el('span', 'muted', 'Go to applicant'), input, go);
-    return box;
+    input.id = 'go-to'; input.inputMode = 'numeric'; input.autocomplete = 'off';
+    input.value = S.goDraft === null ? String(sv.n) : S.goDraft;
+    input.setAttribute('aria-label', 'Go to applicant');
+    const wanted = () => {
+      const n = Number(input.value);
+      return Number.isInteger(n) && n >= 1 && n <= S.rows.length && n !== sv.n ? n : 0;
+    };
+    const go = button('Go', 'small', () => {});
+    go.type = 'submit';
+    go.hidden = !wanted();
+    input.addEventListener('focus', () => { if (S.goDraft === null) input.select(); });
+    input.addEventListener('input', () => { S.goDraft = input.value; go.hidden = !wanted(); });
+    row.addEventListener('submit', e => { e.preventDefault(); const n = wanted(); if (n && !S.busy) goTo(n - 1); });
+    const mid = el('div', 'pager-mid');
+    mid.append(input, el('span', 'muted', 'of ' + sv.total), go);
+    row.append(prev, mid, next);
+    return row;
   }
 
   function chairControls(sv, a, i) {
     let main;
     if (S.client && !S.activity) {
       const row = el('div', 'small-row');
-      row.append(button('Open the main stage', 'small', async () => { await openStage(); render(); }));
+      row.append(button('Open the main stage', 'small', async () => { await openStage(); render(); }, 'stage'));
       const out = [];
       if (S.stageError) out.push(el('p', 'error', 'The main stage did not open: ' + S.stageError));
       out.push(row);
@@ -502,25 +589,14 @@
   }
 
   function chairControlsInner(sv, a, i) {
-    let main;
-    const small = [];
-    if (sv.recorded) {
-      main = button('Next applicant', 'filled', () => goNextUndecided(i));
-    } else if (!sv.revealed) {
-      main = button('Reveal votes', 'filled', () => act(() => S.session.reveal()));
-    } else {
-      main = button(S.pick ? 'Record ' + S.pick : 'Pick the decision', 'filled', () => record(a, i));
-      main.disabled = !S.pick || S.busy;
-      small.push(button('Vote again', 'small', () => act(() => S.session.voteAgain())));
-    }
-    const prev = button('Previous', 'small', () => goTo(i - 1));
-    prev.disabled = i <= 0 || S.busy;
-    const next = button('Skip', 'small', () => goTo(i + 1));
-    next.disabled = i >= S.rows.length - 1 || S.busy;
-    small.push(prev, next);
-    const row = el('div', 'small-row');
-    row.append(...small);
-    return [main, row];
+    if (sv.recorded) return [button('Next applicant', 'filled', () => goNextUndecided(i), 'next'), pager(sv, i)];
+    if (!sv.revealed) return [button('Reveal votes', 'filled', () => act(() => S.session.reveal()), 'reveal'), pager(sv, i)];
+    const pick = decisionPicker();
+    const main = button(S.pick ? 'Record ' + S.pick : 'Pick the decision', 'filled', () => record(a, i));
+    main.disabled = !S.pick || S.busy;
+    const row = el('div', 'main-row');
+    row.append(main, button('Vote again', '', () => act(() => S.session.voteAgain()), 'again'));
+    return [pick, row, pager(sv, i)];
   }
 
   function renderConfirm(a) {
