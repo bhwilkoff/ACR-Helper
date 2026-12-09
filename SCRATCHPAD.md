@@ -11,11 +11,17 @@
   local harness and `node --test` only; **not yet verified in a real call**.
 - **Sheets**: Minerva accounts open the real sheet, all others the TEST
   copy (decision 016). Never test with real rows (P9).
-- **Waiting on Ben** (not done by the agent): uninstall the old Cloud test
-  deployment where it was installed (Meet may list ACR Helper twice);
-  whether to remove the reviewer accounts (gsmtestuser, reviewerarc@gmail.com,
-  acr-reviewer@learningischange.com) from the TEST copy; whether to delete
-  the two unsent reviewer reply drafts (Dec 2).
+- **Pushed** v0.10.0 (78ca9d6), Ben: "Yes, please push".
+- **Test deployment** (Ben: "get rid of test deployments"): never delete the
+  deployment `acr-helper`; the Marketplace listing's App Configuration uses
+  it. Uninstalled for benwilkoff@gmail.com (read back: button now Install).
+  Not done: ben.wilkoff@minerva.edu (Cloud console wants Ben's passkey),
+  reviewerarc@gmail.com (not signed in to the minerva Chrome profile),
+  testers (each uninstalls their own; testers page says so).
+- **Drafts**: none left to delete; no reviewer draft in any of the three
+  connected accounts, and the Dec 2 reply to gwm-review is in Sent.
+- **Open for Ben**: whether to remove the reviewer accounts (gsmtestuser,
+  reviewerarc@gmail.com, acr-reviewer@learningischange.com) from the TEST copy.
 - **Run locally**: `python3 -m http.server 8080`, open
   `http://localhost:8080/tools/dev/` (add `?diag=1`, `?viewonly=N`,
   `?noaccess=N`). Tests: `node --test tests/*.test.js`.
