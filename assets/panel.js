@@ -358,7 +358,7 @@
     }
     if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', 'In the sheet: ' + a.decisionCell + (a.decision ? ' (' + a.decision + ')' : '')));
     if (!sv.isChair) nodes.push(el('p', 'muted', 'Chair: ' + sv.chair.name));
-    show(nodes.concat(sv.isChair ? chairMain(sv).concat([noteTakerPicker(sv), goToRow(sv)]) : []), sv.isChair ? chairControls(sv, a, i) : []);
+    show(nodes.concat(sv.isChair ? chairMain(sv).concat(handOverPicker(sv), [goToRow(sv)]) : []), sv.isChair ? chairControls(sv, a, i) : []);
     updateNotes(sv, i);
   }
 
@@ -376,25 +376,55 @@
     return [el('h3', 'label', 'Committee decision'), grid];
   }
 
-  // The chair alone, or one person the chair names, may add notes.
-  function noteTakerPicker(sv) {
-    const box = el('label', 'field');
+  // The chair can make anyone present the chair, with every control (Ben, 2026-12-09).
+  function handOverPicker(sv) {
+    const out = [];
+    if (sv.offerError) out.push(el('p', 'error', sv.offerError));
+    if (sv.offer) {
+      const row = el('div', 'small-row');
+      row.append(el('span', 'muted', 'Handing the chair to ' + sv.offer.name + '\u2026'),
+        button('Cancel', 'small', () => S.session.cancelHandOver()));
+      return out.concat([row]);
+    }
+    const others = sv.people.filter(p => p.email !== S.me.email);
+    if (!others.length) return out;
+    const box = el('div', 'goto');
     const sel = el('select');
-    const me = el('option', null, 'Chair (me)'); me.value = ''; sel.append(me);
-    for (const p of sv.people) {
-      if (p.email === S.me.email) continue;
-      const o = el('option', null, p.name); o.value = p.email; sel.append(o);
-    }
-    sel.value = sv.noteTaker ? sv.noteTaker.email : '';
-    if (sv.noteTaker && sel.value !== sv.noteTaker.email) {
-      const o = el('option', null, sv.noteTaker.name); o.value = sv.noteTaker.email; sel.append(o); sel.value = o.value;
-    }
-    sel.addEventListener('change', () => {
-      const p = sv.people.find(x => x.email === sel.value);
-      act(() => S.session.setNoteTaker(p || null));
+    sel.setAttribute('aria-label', 'Make chair');
+    const none = el('option', null, 'Choose someone'); none.value = ''; sel.append(none);
+    for (const p of others) { const o = el('option', null, p.name); o.value = p.email; sel.append(o); }
+    const go = button('Make chair', 'small', () => {
+      const p = others.find(x => x.email === sel.value);
+      if (p) act(() => S.session.handOver(p));
     });
-    box.append(el('span', 'label', 'Note-taker'), sel);
-    return box;
+    go.disabled = true;
+    sel.addEventListener('change', () => { go.disabled = !sel.value || S.busy; });
+    box.append(el('span', 'muted', 'Chair'), sel, go);
+    return out.concat([box]);
+  }
+
+  // The chair writes every note, its own and the ones members send it, one at a
+  // time, so two notes never overwrite each other (decision 017).
+  let noteChain = Promise.resolve();
+  function writeNote(tab, sheetRow, text, name) {
+    const run = noteChain.then(async () => {
+      if (tab !== S.tab) throw new Error('The chair has moved to another tab; the note was not added.');
+      const col = ACR.columnIndex(S.headers).get(ACR.headerKey(ACR.NOTES_COLUMN));
+      if (col === undefined) throw new Error('This tab has no "' + ACR.NOTES_COLUMN + '" column.');
+      const i = rowIndexOf(sheetRow);
+      if (i < 0) throw new Error('That applicant is no longer on this tab.');
+      try {
+        const current = await API.getCell(SID, tab, sheetRow, col);
+        const value = ACR.appendNote(current, text, name);
+        await API.writeCell(SID, tab, S.sheetTabId, sheetRow, col, value);
+        setCell(i, col, value);
+      } catch (e) {
+        if (e.status === 403) throw new Error("The chair's account can only view this spreadsheet, so it cannot add notes.");
+        throw e;
+      }
+    });
+    noteChain = run.catch(() => {});
+    return run;
   }
 
   // The notes box sits outside the redrawn area so typing survives redraws.
@@ -411,7 +441,7 @@
   });
   let notesFor = null;
   function updateNotes(sv, i) {
-    const on = !!(sv && sv.canNote && !S.confirm && i >= 0);
+    const on = !!(sv && !S.confirm && i >= 0);
     $notes.hidden = !on;
     const key = sv ? sv.tab + '|' + sv.sheetRow : null;
     if (key !== notesFor) {
@@ -423,22 +453,19 @@
     const text = $noteText.value.trim();
     const sv = S.sv;
     if (!text || !sv) return;
-    const col = ACR.columnIndex(S.headers).get(ACR.headerKey(ACR.NOTES_COLUMN));
-    const i = rowIndexOf(sv.sheetRow);
-    if (col === undefined) { $noteStatus.textContent = 'This tab has no "' + ACR.NOTES_COLUMN + '" column.'; return; }
-    if (i < 0) return;
     $noteAdd.disabled = true;
-    $noteStatus.textContent = 'Adding…';
+    $noteStatus.textContent = 'Adding\u2026';
     try {
-      const current = await API.getCell(SID, S.tab, sv.sheetRow, col);
-      const value = ACR.appendNote(current, text, S.me.name);
-      await API.writeCell(SID, S.tab, S.sheetTabId, sv.sheetRow, col, value);
-      setCell(i, col, value);
+      if (sv.isChair) {
+        await writeNote(sv.tab, sv.sheetRow, text, S.me.name);
+        await S.session.noted();
+      } else {
+        await S.session.sendNote({ tab: sv.tab, sheetRow: sv.sheetRow, text });
+      }
       $noteText.value = '';
       $noteStatus.textContent = 'Added.';
-      await S.session.noted();
     } catch (e) {
-      $noteStatus.textContent = e.status === 403 ? 'Your account can only view this spreadsheet, so it cannot add notes.' : 'Something went wrong: ' + e.message;
+      $noteStatus.textContent = 'Not added: ' + e.message;
     } finally {
       $noteAdd.disabled = false;
     }
@@ -636,6 +663,13 @@
     S.transport = transport;
     S.session = new ACRSession.Session({
       me: S.me, groupKey, channel, transport,
+      onNote: n => writeNote(n.tab, n.sheetRow, n.text, n.from.name),
+      onOffer: async () => {
+        try {
+          if (await API.canEdit(SID)) return null;
+          return 'their account can only view or comment on the spreadsheet, and the chair records decisions in it';
+        } catch (e) { return 'Google said: ' + e.message; }
+      },
       onChange: v => {
         if (S.sv && v && v.round !== S.sv.round) { S.pick = null; S.confirm = null; }
         const reread = S.sv && v && v.rowRev !== S.sv.rowRev && S.tab === v.tab;
@@ -766,7 +800,7 @@
       if (MOCK) {
         await loadScript('../assets/mock.js?v=' + ACR_CONFIG.version);
         const who = params.get('as') || 'Test Chair';
-        API.useMock(window.ACR_MOCK, { name: who, email: who.toLowerCase().replace(/\W+/g, '.') + '@example.invalid' }, params.get('noaccess') === '1');
+        API.useMock(window.ACR_MOCK, { name: who, email: who.toLowerCase().replace(/\W+/g, '.') + '@example.invalid' }, params.get('noaccess') === '1', params.get('viewonly') === '1');
       }
       if (!HARNESS) await connectMeet();
       if (!MOCK) { viewSignIn(); return; }

@@ -6,7 +6,8 @@
   let mockUser = null;
 
   let mockLocked = false;
-  function useMock(data, user, locked) { mock = JSON.parse(JSON.stringify(data)); mockUser = user; mockLocked = !!locked; }
+  let mockViewOnly = false;
+  function useMock(data, user, locked, viewOnly) { mock = JSON.parse(JSON.stringify(data)); mockUser = user; mockLocked = !!locked; mockViewOnly = !!viewOnly; }
   function mockUnlock() { mockLocked = false; }
   function setToken(t) { token = t; }
   function getToken() { return token; }
@@ -129,6 +130,13 @@
     });
   }
 
+  // Whether this person may edit the sheet (a chair must, to record decisions).
+  async function canEdit(id) {
+    if (mock) return !mockViewOnly;
+    const f = await call('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(id) + '?supportsAllDrives=true&fields=capabilities(canEdit)');
+    return !!(f.capabilities && f.capabilities.canEdit);
+  }
+
   async function getCell(id, tab, rowIndex, colIndex) {
     const a1 = ACR.quoteTab(tab) + '!' + ACR.columnLetter(colIndex) + (rowIndex + 1);
     const v = await getValues(id, a1);
@@ -141,5 +149,5 @@
     mock.tabs[tab][rowIndex][colIndex] = value;
   }
 
-  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getCell, writeCell, getUserInfo, getAcrKey, createAcrKey, ApiError };
+  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getCell, canEdit, writeCell, getUserInfo, getAcrKey, createAcrKey, ApiError };
 })();

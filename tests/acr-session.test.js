@@ -170,19 +170,71 @@ test('members who opened before the chair started are counted', async () => {
   assert.strictEqual(m1.view().present, 3);
 });
 
-test('the chair names a note-taker; only chair and note-taker may note; a note bumps rowRev for all', async () => {
+test('any member can add a note: the chair panel writes it with their name, and every panel re-reads the row', async () => {
+  const { people } = await room(3);
+  const written = [];
+  const [chair, m1, m2] = people;
+  chair.onNote = async n => { if (n.text === 'refuse') throw new Error('No'); written.push(n); };
+  await chair.start(APP); await m1.join(); await m2.join(); await drain(people);
+  const before = m2.view().rowRev;
+  const done = m1.sendNote({ tab: APP.tab, sheetRow: APP.sheetRow, text: '  Strong essays  ' });
+  await drain(people);
+  await done;
+  assert.deepStrictEqual(written, [{ tab: APP.tab, sheetRow: APP.sheetRow, text: 'Strong essays', from: { email: 't1@example.invalid', name: 'Test Member 1' } }]);
+  assert.strictEqual(m2.view().rowRev, before + 1);
+  const refused = assert.rejects(m2.sendNote({ tab: APP.tab, sheetRow: APP.sheetRow, text: 'refuse' }), /No/);
+  await drain(people);
+  await refused;
+  await assert.rejects(m1.noted());
+  await assert.rejects(chair.sendNote({ tab: APP.tab, sheetRow: APP.sheetRow, text: 'x' }));
+  await chair.noted(); await drain(people);
+  assert.strictEqual(m1.view().rowRev, before + 2);
+});
+
+test('the chair hands the chair to a member: votes carry over sealed, and the new chair has every control', async () => {
   const { people } = await room(3);
   const [chair, m1, m2] = people;
   await chair.start(APP); await m1.join(); await m2.join(); await drain(people);
-  assert.strictEqual(m1.view().canNote, false);
-  assert.strictEqual(chair.view().canNote, true);
-  assert.deepStrictEqual(chair.view().people.map(p => p.name), ['Test Chair', 'Test Member 1', 'Test Member 2']);
-  await chair.setNoteTaker({ email: 't1@example.invalid', name: 'Test Member 1' }); await drain(people);
-  assert.strictEqual(m1.view().canNote, true);
-  assert.strictEqual(m2.view().canNote, false);
-  await assert.rejects(m2.noted());
-  const before = m2.view().rowRev;
-  await m1.noted(); await drain(people);
-  assert.strictEqual(m2.view().rowRev, before + 1);
-  await assert.rejects(m1.setNoteTaker(null));
+  await m2.vote('Reject'); await chair.vote('Admit'); await drain(people);
+  await chair.handOver({ email: 't1@example.invalid', name: 'Test Member 1' }); await drain(people);
+  for (const p of people) assert.strictEqual(p.view().chair.email, 't1@example.invalid');
+  assert.strictEqual(chair.view().isChair, false);
+  assert.strictEqual(m1.view().isChair, true);
+  assert.deepStrictEqual(m2.view().voters, ['Test Chair', 'Test Member 2']);
+  await assert.rejects(chair.reveal());
+  await m1.vote('Waitlist'); await drain(people);
+  await m1.reveal(); await drain(people);
+  assert.deepStrictEqual(chair.view().revealed, [
+    { name: 'Test Chair', choice: 'Admit' }, { name: 'Test Member 1', choice: 'Waitlist' }, { name: 'Test Member 2', choice: 'Reject' }]);
+  await m1.recorded('Waitlist'); await drain(people);
+  assert.strictEqual(m2.view().recorded, 'Waitlist');
+  await m1.goTo({ tab: APP.tab, sheetRow: 5, n: 5, total: 12 }); await drain(people);
+  assert.strictEqual(chair.view().sheetRow, 5);
+  await m1.handOver({ email: 't0@example.invalid', name: 'Test Chair' }); await drain(people);
+  assert.strictEqual(chair.view().isChair, true);
+  assert.strictEqual(m2.view().chair.name, 'Test Chair');
+});
+
+test('a member who cannot take the chair declines, and the chair stays chair', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  m1.onOffer = async () => 'their account can only comment on the spreadsheet';
+  await chair.start(APP); await m1.join(); await drain(people);
+  await chair.handOver({ email: 't1@example.invalid', name: 'Test Member 1' });
+  assert.strictEqual(chair.view().offer.email, 't1@example.invalid');
+  await drain(people);
+  assert.strictEqual(chair.view().isChair, true);
+  assert.strictEqual(chair.view().offer, null);
+  assert.match(chair.view().offerError, /Test Member 1 can't take the chair: their account can only comment/);
+  assert.strictEqual(m1.view().isChair, false);
+});
+
+test('only the chair can offer the chair, and an offer from anyone else is ignored', async () => {
+  const { people } = await room(3);
+  const [chair, m1, m2] = people;
+  await chair.start(APP); await m1.join(); await m2.join(); await drain(people);
+  await assert.rejects(m1.handOver({ email: 't2@example.invalid', name: 'Test Member 2' }));
+  await m1._send({ t: 'offer', sid: m1.st.sid, to: { email: 't2@example.invalid', name: 'x' }, from: m1.me }); await drain(people);
+  assert.strictEqual(m2.pendingKeys, null);
+  assert.strictEqual(chair.view().isChair, true);
 });

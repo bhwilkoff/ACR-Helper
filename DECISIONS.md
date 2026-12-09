@@ -69,7 +69,8 @@ open (REQUIREMENTS O4).
 ## 005: The chair alone moves the call (2026-11-19)
 
 Whoever starts the review is chair; only the chair navigates, reveals,
-and records. Everyone's panel and stage follow.
+and records. Everyone's panel and stage follow. The chair can pass the
+chair on (decision 017).
 
 **Why:** Ben chose "The chair only" over any-member or automatic.
 
@@ -98,8 +99,9 @@ channel, not even the row number.
 **Why:** Ben chose "Any Google account with sheet access" over
 minerva.edu only.
 
-**How to apply:** External consent screen; committee members are test
-users until Google verifies the `spreadsheets` scope.
+**How to apply:** External consent screen. Since decision 014 the scopes
+need no verification, and since the Marketplace approval (Dec 1, 2026)
+anyone installs ACR Helper from the listing; no one needs to be a test user.
 
 ---
 
@@ -266,3 +268,35 @@ reaches the chair.
 the TEST copy. A non-Minerva committee member would land on the TEST
 copy: add their domain to `realSheetDomains` first. `ACR.sheetFor` is
 the one place this is decided (tested in `tests/acr-lib.test.js`).
+
+---
+
+## 017: Anyone can add a note; the chair can hand the chair on (2026-12-09)
+
+Every member of the review can add a note to **Notes from Admissions**.
+A member's note travels, encrypted, to the chair's panel, which writes it
+with the member's name and the date, one note at a time. The chair can
+make anyone present the chair, with every control; that person's panel
+first checks that its account can edit the sheet and declines if not.
+
+**Why:** Ben, Dec 9: "I'd like for any one of the review committee to be
+able to leave a comment on an applicant and have it record their name and
+time within the Admissions notes in the same way that the chair or their
+designee can now", and "for the first person to launch the activity to
+make anyone else the chair with the full rights and controls over it
+rather than just commenting power." Committee members such as
+gwoodspuckett and msheskin can only comment on the real sheet, so they
+cannot write a cell themselves; the chair, who must edit to record
+decisions, can. Writing every note through one panel also stops two notes
+from overwriting each other (each note reads the cell, then writes it).
+The note-taker picker is gone: everyone can now note.
+
+**How to apply:** the note text crosses the relay sealed with the group
+key, like every other message (decision 006). The sheet's edit history
+shows the chair's account for a member's note; the note's own text names
+its author. On a handover the old chair opens the sealed votes and seals
+them again to the new chair's one-time key, so no vote is lost and no one
+else can read them; the new chair broadcasts. If the new chair's panel
+closes mid-handover, anyone can start a new review, as when any chair
+leaves. Tests: `tests/acr-session.test.js`.
+

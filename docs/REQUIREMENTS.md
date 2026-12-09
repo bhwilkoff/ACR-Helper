@@ -38,7 +38,9 @@ applicant data somewhere new. The links open in a new browser tab.
 
 - **Chair**: the person who presses **Start review** in their panel.
   Only the chair moves to another applicant, reveals votes, and records
-  the decision. Needs **edit** access to the sheet.
+  the decision. Needs **edit** access to the sheet. The chair can make
+  anyone present the chair, with every control (Ben, December 9, 2026;
+  decision 017); someone who cannot edit the sheet declines by itself.
 - **Member**: anyone in the call who joins the activity and whose own
   Google account can open the sheet. Votes. Needs **view** access
   (edit is not required to vote).
@@ -54,7 +56,7 @@ applicant data somewhere new. The links open in a new browser tab.
 - R1. The panel's first view has one button, **Sign in with Google**.
   Sign-in runs in a popup on the add-on's origin (Meet's frames get no
   cookies or storage) and returns an access token to the panel.
-- R2. Scopes: `spreadsheets` (the chair writes the decision),
+- R2. Scopes: `drive.file` (the sheet the person picks; decision 014),
   `openid email profile` (names on "who has voted"). Nothing else.
 - R3. On every load the panel calls `spreadsheets.get` with the person's
   token. 200 = continue. 403/404 = the no-access line. Nothing records
@@ -166,12 +168,15 @@ applicant data somewhere new. The links open in a new browser tab.
 
 ### 4.5a Notes (Ben, November 19, 2026, for Samantha, who usually chairs)
 
-- R24a. The chair, or one person the chair names as **note-taker** from
-  the people present, can add notes from the sidebar at any time while
-  an applicant is on screen. Each note is appended to **Notes from
+- R24a. Anyone in the review can add notes from the sidebar at any
+  time while an applicant is on screen (Ben, December 9, 2026: "any one
+  of the review committee"). A member's note goes to the chair's panel,
+  which writes it (decision 017). Each note is appended to **Notes from
   Admissions** (found by header name) on a new line: "Nov 20 2026,
   Samantha Maskey (ACR): <note>". Existing text is never changed.
-- R24b. Writing needs edit access; a view-only note-taker is told so.
+- R24b. The chair's account writes every note, so a member who can only
+  view or comment can still add one; the note names its author. If it
+  cannot be written, its author is told why.
   After a note is written, every panel re-reads the row so every stage
   shows it.
 
@@ -240,9 +245,10 @@ These are hard requirements; a build that breaks one does not ship.
 - The panel wears Meet's colors, type, and shapes, light and dark;
   320x500 design size; one filled button per view.
 - External consent screen (Ben: "Any Google account with sheet
-  access"). Until Google verifies the `spreadsheets` scope, only the
-  test users listed on the consent screen (up to 100) can sign in, and
-  they see an "unverified app" warning.
+  access"). Scopes are `drive.file` and `openid email profile`
+  (decision 014), which need no Google verification; the add-on is
+  public on the Google Workspace Marketplace (approved December 1,
+  2026).
 
 ## 7. Architecture summary
 

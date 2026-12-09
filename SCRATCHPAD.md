@@ -2,62 +2,23 @@
 
 ## Current state
 
-- **Status (2026-11-20)**: v0.5.0 live at https://acr.humanshaped.org/.
-  Verified in real Meet calls: sign-in in the sidebar, two-person sealed
-  votes, reveal, record, notes, country flag, Intended Concentration.
-  Not yet verified: note-taker handoff to a second person.
-- **Verification (Nov 23)**: Google refused `spreadsheets` (minimum
-  scope) and asked for data-protection wording, a new video, and test
-  steps. v0.6.x asks only for drive.file + openid/email/profile with a
-  one-time Picker window (decision 014); console Data Access changed and
-  the Verification Center now says verification is not required. Privacy
-  policy has "How sensitive data is protected". **Reply sent by Ben** 2026-11-23 12:34 MST (he edited the formatting);
-  waiting on Google. Was: the Gmail draft (ben.wilkoff@minerva.edu, Google's thread; new video
-  youtu.be/ruo5K9UMRr8, reviewer steps, why no One Tap). v0.8.1 verified in
-  Meet (call kdv-pszn-pce): one button, one Google window, Picker opened by
-  itself in the side panel, lobby; returning users no window. Listing scopes fixed
-  and resubmitted Nov 23. ACR Helper grants removed from both Ben accounts
-  for the video: each sees consent (and gmail the picker) next time.
-- **Dec 2 VERIFIED IN MEET (call xht-jpnd-swz, 11:02-11:11)**: reviewerarc@gmail.com
-  (Ben made it; TEST Editor and tester roles read back; Cloud terms accepted with
-  Ben's OK) installed the deployment, signed in, picker listed only the TEST copy,
-  Start review as chair; benwilkoff@gmail.com joined, both voted, Reveal (Admit 1,
-  Waitlist 1), Record Waitlist; TEST-0001 read back Maybe. Bug found: first check
-  after a pick was 404 (worked on retry): v0.9.6 retries ~15 s after a pick
-  (not yet re-verified on a fresh pick). TEST decision column cleared (read back).
-  Reply to Google drafted for reviewerarc@gmail.com, [PASSWORD] for Ben; not sent.
-  learningischange.com accounts can never install the test deployment ("Add-ons
-  owned by users outside of your organization may not be installed").
-- **Dec 2: Meet review** (separate from the listing): Google asked to start a
-  vote with a user other than gsmtestuser, and for a preconfigured account.
-  v0.9.5: non-Minerva accounts open the TEST copy (decision 016).
-  acr-reviewer@learningischange.com (Ben made it) is Editor on the TEST copy
-  (read back). Reply with steps drafted in ben@learningischange.com, password
-  placeholder; Ben sends. Not verified in a call yet.
-- **Dec 1: APPROVED** (gwm-review, 12:21 MST): listing visible by end of day;
-  Meet functionality "within 7 business days". v0.9.3 points the add-on at the
-  REAL sheet (1uiUPx..., shared drive); TEST copy kept as testSpreadsheetId.
-  Not verified in a call (P9: no real rows in tests). Testers added (roles read
-  back): gwoodspuckett, msheskin, dwilson, jwilkins, amberfeatherstone,
-  ben@learningischange.com (its Install fails: permission denied, cause unknown;
-  Marketplace allowlist ruled out). gwoodspuckett and msheskin are commenters on
-  the real sheet (can vote, cannot chair). Committee meeting Thu Dec 3.
-- **Marketplace (Nov 27)**: rejected again 10:21 MST ("Spreadsheet is not
-  accessible to create a votation"; gsmtestuser's picker said "No
-  spreadsheets"). Root cause: the account hint lived in localStorage, shared
-  by every Meet tab in a Chrome profile, so the reviewer's second account
-  took the first account's token. v0.9.2 (2c9e147) keeps it per tab, names
-  the account on the pick screen; review TEST sheet is now a gmail-owned
-  copy (1vQemIaw...; gsmtestuser and minerva Editors). Verified in Meet.
-  Ben sent the reply. Full reviewer path verified on the copy (call
-  hqo-ioqw-eos); listing resubmitted Nov 27 ~13:45 MST ("Review submitted",
-  "The draft is in review and can't be edited").
-- **Marketplace review (Nov 24)**: started. TEST sheet shared with
-  gsmtestuser@marketplacetest.net (Editor); reply drafted in
-  ben@learningischange.com, waiting on Ben to send.
+- **Status (2026-12-09)**: ACR Helper is public on the Google Workspace
+  Marketplace (approved Dec 1; listing read back 200 on Dec 9,
+  workspace.google.com/marketplace/app/acr_helper/29360684398); Ben reports
+  the Meet approval is through. v0.10.0: every member can add a note (sent
+  to the chair's panel, which writes it with the member's name), and the
+  chair can make anyone present the chair (decision 017). Verified in the
+  local harness and `node --test` only; **not yet verified in a real call**.
+- **Sheets**: Minerva accounts open the real sheet, all others the TEST
+  copy (decision 016). Never test with real rows (P9).
+- **Waiting on Ben** (not done by the agent): uninstall the old Cloud test
+  deployment where it was installed (Meet may list ACR Helper twice);
+  whether to remove the reviewer accounts (gsmtestuser, reviewerarc@gmail.com,
+  acr-reviewer@learningischange.com) from the TEST copy; whether to delete
+  the two unsent reviewer reply drafts (Dec 2).
 - **Run locally**: `python3 -m http.server 8080`, open
-  `http://localhost:8080/tools/dev/` (add `?diag=1`). Tests:
-  `node --test tests/*.test.js`.
+  `http://localhost:8080/tools/dev/` (add `?diag=1`, `?viewonly=N`,
+  `?noaccess=N`). Tests: `node --test tests/*.test.js`.
 
 ---
 
@@ -70,6 +31,33 @@
 ---
 
 ## Session log
+
+### 2026-12-09: After full approval; notes from everyone; hand over the chair (v0.10.0)
+
+- **Found**: Ben: fully approved in the Marketplace, Meet included. Listing
+  live (curl 200). Testers page still sent people to the Cloud test
+  deployment; REQUIREMENTS and decision 007 still spoke of the
+  `spreadsheets` scope and test users.
+- **Asked** (Ben's words): "any one of the review committee to be able to
+  leave a comment on an applicant and have it record their name and time
+  within the Admissions notes"; "the first person to launch the activity to
+  make anyone else the chair with the full rights and controls".
+- **Done**: session `sendNote`/`note`/`noteDone` (chair's panel writes,
+  serialized) and `handOver` (offer, accept/decline, votes re-sealed to the
+  new chair's key, handoff); note-taker picker removed; panel "Chair" picker
+  with Make chair; `API.canEdit` (Drive capabilities) so a view/comment-only
+  account declines; decision 017; REQUIREMENTS roles, R2, R24a-b, section 6;
+  decision 007; privacy, support, testers pages; harness `?viewonly=N`.
+- **Verified locally**: `node --test` 35/35 (4 new session tests); harness:
+  Member 1's note written in the chair's copy as "Dec 9 2026, Test Member 1
+  (ACR): TEST note from member"; Make chair to view-only Member 2 declined
+  with the reason; Make chair to Member 1 carried both sealed votes, Member 1
+  revealed (Admit 1, Reject 1). Tab closed, server stopped.
+- **Not verified**: anything in a real Meet call (two profiles needed); a
+  commenter's note on the real sheet; Drive `capabilities.canEdit` on a
+  drive.file token (if it fails, the panel declines with Google's message).
+- **Note format**: the note line keeps the existing date-only stamp
+  ("Dec 9 2026, Name (ACR): ..."); no clock time was added.
 
 ### 2026-11-27: Third rejection; root cause found (v0.9.2)
 
@@ -110,40 +98,3 @@
   to Google; ready if the reviewers ask. TEST-0012 on the copy now `Maybe`
   with a TEST note.
 - **Reply** sent by Ben. **Resubmitted** ~13:45 MST (Ben: "Test, then resubmit"); read back "in review".
-
-### 2026-11-26: Marketplace rejection; access during the review (v0.9.0)
-
-- **Found**: gwm-review@google.com, Nov 26 (benwilkoff@gmail.com, read in
-  ben@learningischange.com): rejected for "permission adjustment MUST be
-  available during the collaborative add-on session". Their screenshots:
-  "GSM team test admin" (TEST sheet not shared) joined gsmtestuser's review;
-  panel stuck on "Choose the spreadsheet", stage "Sign in from the side panel".
-- **Done**: v0.9.0. Ask the chair for access (panel), Share / Not now (chair),
-  door channel (acr-door.js, encrypted), Drive permissions.create view only
-  after a permissions list check; stage messages for pick/asked/noaccess;
-  privacy, support, testers, TESTERS.md; decision 015; harness ?noaccess=N.
-- **Verified locally**: `node --test` (door tests included); harness: guest
-  asks, chair sees it (member does not), Share, guest follows to the applicant
-  ("0 of 3 have voted"), in the lobby and during a review.
-- **Pushed** v0.9.0 (42bc13b), v0.9.1 (9c0bf1e, Use another account).
-- **Verified in Meet (call oam-kkwm-iic)**: gmail, off the sheet, joined the
-  running activity; picker "No spreadsheets"; Cancel showed Ask the chair; the
-  ask reached the chair panel over Supabase; stage "Ben Wilkoff is running a
-  review. Waiting for access". Share first failed: Drive API was disabled in
-  acr-helper; **enabled it** (console, read back "Disable API").
-- **Found**: the minerva Chrome profile holds minerva, learningischange and
-  gmail sessions; its panel had signed in as gmail, so the "chair" was gmail
-  and Share then 404'd (gmail had just been removed). A fresh minerva token
-  on localhost read the file and its permissions (200, canShare true).
-- **Verified in Meet, v0.9.1 (call zcz-mnxg-sxn, 14:48-14:53)**: chair panel
-  landed on gmail; Use another account + Ben's pick in Google's chooser made
-  it minerva. Review TEST-0012; gmail (off the sheet) asked; chair Share
-  showed "Shared with Ben Wilkoff (view only)"; sheet read back gmail
-  `reader`; gmail's picker opened by itself listing TEST; Select; gmail panel
-  and stage on Test-Lin, "0 of 2 have voted", Chair: Ben Wilkoff.
-- **Restored**: benwilkoff@gmail.com back to Editor (read back `writer`).
-  Calls hung up, tabs closed, local server stopped.
-- **Reply**: drafted in ben@learningischange.com (Google's thread, no links);
-  Ben read and sent it. **Resubmitted** the store listing (Ben: "Go ahead and
-  do the republish"); read back "The draft is in review and can't be edited".
-- **Not verified**: the Not now path in Meet; Share refused by domain limits.
