@@ -37,5 +37,13 @@
       "Bash(npx *)",
       "Bash(open *)"
     ]
+  },
+  "enabledPlugins": {
+    "app-data@universal-app-skills": true,
+    "app-learning@universal-app-skills": true,
+    "app-method@universal-app-skills": true,
+    "app-platforms@universal-app-skills": true,
+    "app-shipping@universal-app-skills": true,
+    "ios-app-framework-skills@swift-ios-skills": true
   }
 }
