@@ -295,10 +295,10 @@ time before it was written down.
   that each brief now forbids. An agent booted an iOS simulator for a
   screenshot and stalled with it running; the load average reached 852,
   every other agent stalled behind it, a scheduled tick ran three hours
-  late, and the owner had to quit the simulator by hand. So an agent boots
-  no simulator unless it shuts it down in the same step, runs builds in
-  the background with short foreground commands, and proves `pgrep
-  launchd_sim` and its build daemons are empty before it reports. Four
+  late, and the owner had to quit the simulator by hand. So an agent never
+  boots a simulator or emulator on the owner's computer (cloud CI may),
+  runs builds in the background with short foreground commands, and proves
+  `pgrep launchd_sim` and its build daemons are empty before it reports. Four
   times a crashed background run read as success because the command
   ended in `echo` or `gradlew --stop`, so a run is judged by its log or its
   test reports, never by a trailing command's exit code. And twice a
@@ -373,3 +373,27 @@ tell whether the loop was working. Everything above is how the answer
 stays yes.
 
 Start your next loop from this page.
+
+
+## The owner's computer is shared
+
+A loop runs on the owner's own machine while they work, often on a video
+call. On December 9, 2026 the owner asked, "My Mac is still crawling. Have
+you figured out how much of my resources you are using and how to sip
+rather than chug them?" Several things were running at once: full test
+suites on every change, which also launched headless Chrome, two
+background agents in their own worktrees, a merge, and a Meet test call
+left joined. The load average reached 18 beside the owner's Zoom call. So
+a loop sips:
+
+- Heavy commands run at low priority and background QoS, through
+  `nice -n 15 taskpolicy -b` (test suites, deploys, builds), the way
+  `tools/ffmpeg_limits.py` already does for video.
+- A tick runs only the tests for what it changed. The full suite runs
+  before a merge or a push of shared code.
+- One background agent at a time, and none while the owner is on a call
+  unless they ask.
+- Every test call, tab, and window closes the moment its check is done.
+- Before heavy work, read `sysctl -n vm.loadavg` (`uptime` elsewhere). If
+  the load is above about the core count, do the light work (writing,
+  design rules, small edits) and leave the heavy work for later.
