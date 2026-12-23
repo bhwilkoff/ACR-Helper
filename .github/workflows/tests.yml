@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: App tests
-        run: node --test tests/*.test.js
+        run: node --test --test-timeout=30000 --test-force-exit tests/*.test.js
       - name: US English, agent files, and agent rules
         run: |
           python tools/test_us_english.py

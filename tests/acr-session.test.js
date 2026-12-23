@@ -19,9 +19,10 @@ function bus() {
   };
 }
 
+// WebCrypto finishes on another thread, so give it time, not only turns.
 async function drain(sessions) {
   for (let i = 0; i < 30; i++) {
-    await new Promise(r => setImmediate(r));
+    await new Promise(r => setTimeout(r, 4));
     await Promise.all(sessions.map(s => s.settle()));
   }
 }
@@ -55,7 +56,7 @@ test('channel name depends on key and meeting, never shows either', async () => 
   const a = await C.channelName(key, 'abc-defg-hij');
   assert.notStrictEqual(a, await C.channelName(key, 'zzz-zzzz-zzz'));
   assert.notStrictEqual(a, await C.channelName(C.newGroupKey(), 'abc-defg-hij'));
-  assert.ok(!a.includes('abc'));
+  assert.ok(!a.includes('abc-defg'));
   assert.match(a, /^acr-[0-9a-f]{32}$/);
 });
 

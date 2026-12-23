@@ -17,7 +17,8 @@ function bus() {
     },
   };
 }
-const drain = async doors => { for (let i = 0; i < 20; i++) { await new Promise(r => setImmediate(r)); await Promise.all(doors.map(d => d.settle())); } };
+// WebCrypto finishes on another thread, so give it time, not only turns.
+const drain = async doors => { for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 5)); await Promise.all(doors.map(d => d.settle())); } };
 
 async function pair(code = 'abc-defg-hij', code2 = code) {
   const b = bus();
