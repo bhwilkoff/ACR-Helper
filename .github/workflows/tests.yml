@@ -1,0 +1,33 @@
+name: Tests
+
+# The app's own tests and checks. main is served to the committee as it is
+# (GitHub Pages), so these run on every pull request and push.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: App tests
+        run: node --test tests/*.test.js
+      - name: US English, agent files, and agent rules
+        run: |
+          python tools/test_us_english.py
+          python tools/test_agent_files.py
+          python tools/test_agent_rules.py
