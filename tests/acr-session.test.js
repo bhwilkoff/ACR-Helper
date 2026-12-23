@@ -19,9 +19,10 @@ function bus() {
   };
 }
 
+// WebCrypto finishes on another thread, so give it time, not only turns.
 async function drain(sessions) {
   for (let i = 0; i < 30; i++) {
-    await new Promise(r => setImmediate(r));
+    await new Promise(r => setTimeout(r, 4));
     await Promise.all(sessions.map(s => s.settle()));
   }
 }
@@ -307,25 +308,25 @@ test('a slow note write does not delay the answer to someone joining', async () 
   chair.onNote = () => new Promise(r => { release = r; });
   await chair.start(APP); await m1.join(); await drain(people);
   const note = m1.sendNote({ tab: APP.tab, applicant: APP.id, text: 'x' });
-  for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r));
+  for (let i = 0; i < 30; i++) await new Promise(r => setTimeout(r, 4));
   await late.join();
-  for (let i = 0; i < 30; i++) { await new Promise(r => setImmediate(r)); await late.queue; await chair.queue; }
+  for (let i = 0; i < 30; i++) { await new Promise(r => setTimeout(r, 4)); await late.queue; await chair.queue; }
   assert.strictEqual(late.view().n, 4);
   release(); await drain(people); await note;
 });
 
 test('a note sent again with the same id is written once', async () => {
-  const { people } = await room(2, { noteWaitMs: 20 });
+  const { people } = await room(2, { noteWaitMs: 400 });
   const [chair, m1] = people;
   let writes = 0, release;
   chair.onNote = () => new Promise(r => { writes++; release = r; });
   await chair.start(APP); await m1.join(); await drain(people);
   const note = { tab: APP.tab, applicant: APP.id, text: 'x', noteId: 'n1' };
   const first = assert.rejects(m1.sendNote(note), /has not confirmed the note/);
-  for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r));
+  for (let i = 0; i < 30; i++) await new Promise(r => setTimeout(r, 4));
   await first;
   const again = m1.sendNote(Object.assign({ resend: true }, note));
-  for (let i = 0; i < 30; i++) await new Promise(r => setImmediate(r));
+  for (let i = 0; i < 30; i++) await new Promise(r => setTimeout(r, 4));
   release(); await drain(people);
   const third = m1.sendNote(Object.assign({ resend: true }, note));
   await drain(people);
@@ -335,7 +336,7 @@ test('a note sent again with the same id is written once', async () => {
 });
 
 test('a chair whose handover is never taken up gets the chair and the votes back', async () => {
-  const { people } = await room(3, { handoffWaitMs: 30 });
+  const { people } = await room(3, { handoffWaitMs: 600 });
   const [chair, m1, m2] = people;
   await chair.start(APP); await m1.join(); await m2.join(); await drain(people);
   await m2.vote('Reject'); await drain(people);
@@ -344,7 +345,7 @@ test('a chair whose handover is never taken up gets the chair and the votes back
   m1._onHandoff = async () => {};
   await chair.handOver({ email: 't1@example.invalid', name: 'Test Member 1' }); await drain(people);
   assert.strictEqual(chair.view().isChair, false);
-  await new Promise(r => setTimeout(r, 60));
+  await new Promise(r => setTimeout(r, 700));
   await drain(people);
   m1._onHandoff = receive;
   assert.strictEqual(chair.view().isChair, true);
@@ -355,11 +356,11 @@ test('a chair whose handover is never taken up gets the chair and the votes back
 });
 
 test('a handover that is taken up is never taken back', async () => {
-  const { people } = await room(2, { handoffWaitMs: 30 });
+  const { people } = await room(2, { handoffWaitMs: 600 });
   const [chair, m1] = people;
   await chair.start(APP); await m1.join(); await drain(people);
   await chair.handOver({ email: 't1@example.invalid', name: 'Test Member 1' }); await drain(people);
-  await new Promise(r => setTimeout(r, 60));
+  await new Promise(r => setTimeout(r, 700));
   await drain(people);
   assert.strictEqual(chair.view().isChair, false);
   assert.strictEqual(m1.view().isChair, true);
