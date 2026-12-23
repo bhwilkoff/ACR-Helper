@@ -317,7 +317,11 @@ person. A cell note already on the decision cell is kept.
 chair sends its state on every heartbeat; after 75 seconds of silence
 members are told and may start a new review (75, because Chrome can slow a
 hidden tab's timers to once a minute). A handover is taken back if the new
-chair is not heard from in 10 seconds. The panel does not share the real
+chair is not heard from in 10 seconds; each handover starts a new `term`,
+so an old chair who was only offline gives way to the new one on its return.
+A vote counts as in only when the chair holds that vote's own id, not an
+earlier vote by the same person. If two rows share a Unique ID, the one the
+chair chose is shown, and nothing is written to either. The panel does not share the real
 sheet with an address outside `realSheetDomains` (decision 016), and joins
 no channel without a meeting code. A small window remains between reading
 the tab and writing the cell; the Sheets API cannot lock a row.

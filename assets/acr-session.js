@@ -16,6 +16,13 @@
   // because Chrome can slow a hidden tab's timers to once a minute.
   const CHAIR_GONE_MS = 75000;
   const HANDOFF_WAIT_MS = 10000;
+  // A heartbeat still waiting for a connection when the next is due is dropped,
+  // so a long outage does not end in a burst of old ones.
+  const BEAT_TTL_MS = 15000;
+
+  // Within one review, each handover starts a new term and `rev` counts within
+  // it, so a chair who was offline can never outrank the one who took over.
+  const later = (a, b) => (a.term || 0) !== (b.term || 0) ? (a.term || 0) > (b.term || 0) : a.rev > b.rev;
 
   class Session {
     // transport: { send(text, ttlMs), subscribe(cb(text)) }; me: { name, email }
@@ -39,11 +46,12 @@
       this.noteIds = new Map();
       this.noteQueue = Promise.resolve();
       this.handing = null;
+      this.termsUsed = 0;
       this.chairHeardAt = 0;
       this.shown = null;
       this.st = null;
       this.isChair = false;
-      this.myVote = null;
+      this._clearVote();
       this.chairKeys = null;
       this.sealed = new Map();
       this.present = new Map();
@@ -109,22 +117,26 @@
     _onState(st) {
       if (!st || !st.sid) return;
       const cur = this.st;
-      if (cur && st.sid === cur.sid && st.rev === cur.rev && !this.isChair) {
+      if (cur && st.sid === cur.sid && (st.term || 0) === (cur.term || 0) && st.rev === cur.rev && !this.isChair) {
         this.chairHeardAt = this.now();
         return this._emit();
       }
       // A different session wins if it is later, or if this chair has gone
       // quiet: two computers' clocks need not agree.
-      const newer = !cur || (st.sid === cur.sid ? st.rev > cur.rev : st.startedAt > cur.startedAt || this.chairGone());
-      if (!newer) return;
+      const newer = !cur || this.chairGone() || (st.sid === cur.sid ? later(st, cur) : st.startedAt > cur.startedAt);
+      if (!newer) {
+        // An earlier chair is back from an outage and does not know it was replaced.
+        if (this.isChair && st.sid === cur.sid && (st.term || 0) < (cur.term || 0)) return this._send({ t: 'state', st: cur });
+        return;
+      }
       if (this.isChair && cur && (st.sid !== cur.sid || (st.chair && st.chair.email !== this.me.email))) {
         this.isChair = false;
         this.chairKeys = null;
         this.sealed.clear();
         this.offer = null;
       }
-      if (this.handing && (st.sid !== this.handing.st.sid || st.rev > this.handing.rev)) this._endHandOver();
-      if (!cur || cur.round !== st.round || cur.sid !== st.sid) this.myVote = null;
+      this._endHandOver();
+      if (!cur || cur.round !== st.round || cur.sid !== st.sid) this._clearVote();
       const newSession = !cur || cur.sid !== st.sid;
       this.st = st;
       this.chairHeardAt = this.now();
@@ -136,9 +148,11 @@
       const st = this.st;
       if (!st || m.sid !== st.sid || m.round !== st.round || st.revealed) return;
       if (!m.from || !m.from.email || !m.sealed) return;
+      // Sealed to an earlier chair, so it would not open; its sender sends it again.
+      if (m.pub && m.pub !== st.chairPub.x) return;
       this._seen(m.from);
       if (m.retract) this.sealed.delete(m.from.email);
-      else this.sealed.set(m.from.email, { name: String(m.from.name || m.from.email), sealed: m.sealed });
+      else this.sealed.set(m.from.email, { name: String(m.from.name || m.from.email), sealed: m.sealed, id: m.id || null });
       await this._broadcast();
     }
 
@@ -147,6 +161,7 @@
       st.rev++;
       st.voters = Array.from(this.sealed.values(), v => v.name).sort();
       st.votedBy = Array.from(this.sealed.keys());
+      st.votedIds = Array.from(this.sealed.values(), v => v.id);
       st.present = Math.max(this._presentCount(), st.voters.length);
       const t = this.now();
       st.people = Array.from(this.present.entries())
@@ -176,14 +191,12 @@
         this._seenSelf();
         const rev = this.st.rev;
         await this._maybeBroadcastPresence();
-        if (this.st.rev === rev) await this._send({ t: 'state', st: this.st });
+        if (this.st.rev === rev) await this._send({ t: 'state', st: this.st }, BEAT_TTL_MS);
         return;
       }
-      await this._send({ t: 'here', from: this.me });
-      const st = this.st;
-      if (!st) return;
-      // A vote the chair never got is sent again, sealed to the chair it has now.
-      if (this.myVote && !st.revealed && !st.recorded && !(st.votedBy || []).includes(this.me.email)) await this.vote(this.myVote);
+      await this._send({ t: 'here', from: this.me }, BEAT_TTL_MS);
+      if (!this.st) return;
+      await this._resendVote();
       this._emit();
     }
 
@@ -191,9 +204,27 @@
       if (!CHOICES.includes(choice)) throw new Error('Not a vote: ' + choice);
       const st = this.st;
       if (!st || st.revealed || st.recorded) return;
-      const sealed = await C.sealVote(st.chairPub, { choice, round: st.round }, st.sid + '|' + st.round);
       this.myVote = choice;
-      const m = { t: 'vote', sid: st.sid, round: st.round, from: this.me, sealed };
+      this.myVoteId = C.randomId();
+      await this._sendVote();
+    }
+
+    _clearVote() { this.myVote = null; this.myVoteId = null; }
+
+    // Whether the chair holds this vote, not an earlier one by the same person.
+    _voteIn() { return !!this.myVote && (this.st.votedIds || []).includes(this.myVoteId); }
+
+    // A vote the chair never got is sent again, sealed to the chair it has now.
+    async _resendVote() {
+      if (this.myVote && !this.st.revealed && !this.st.recorded && !this._voteIn()) await this._sendVote();
+    }
+
+    async _sendVote() {
+      const st = this.st;
+      const id = this.myVoteId;
+      const sealed = await C.sealVote(st.chairPub, { choice: this.myVote, round: st.round }, st.sid + '|' + st.round);
+      if (id !== this.myVoteId) return; // changed, or the call moved on, meanwhile
+      const m = { t: 'vote', sid: st.sid, round: st.round, id, pub: st.chairPub.x, from: this.me, sealed };
       if (this.isChair) await this._onVote(m);
       else { this._emit(); await this._send(m); }
     }
@@ -208,13 +239,14 @@
       this.sealed.clear();
       this._seenSelf();
       this.st = {
-        sid: C.randomId(), startedAt: Math.max(this.now(), after), rev: 0, round: C.randomId(),
+        sid: C.randomId(), startedAt: Math.max(this.now(), after), term: 0, rev: 0, round: C.randomId(),
         chair: this.me, chairPub: this.chairKeys.publicJwk,
         tab: applicant.tab, sheetRow: applicant.sheetRow, id: applicant.id || null, n: applicant.n, total: applicant.total,
         voters: [], votedBy: [], present: 1, revealed: null, recorded: null,
         rowRev: 0, people: [],
       };
-      this.myVote = null;
+      this._clearVote();
+      this.termsUsed = 0;
       await this._broadcast();
     }
 
@@ -231,7 +263,7 @@
 
     async _newRound() {
       this.sealed.clear();
-      this.myVote = null;
+      this._clearVote();
       Object.assign(this.st, { round: C.randomId(), revealed: null, recorded: null });
       await this._broadcast();
     }
@@ -273,7 +305,9 @@
       if (!st || !body) return Promise.reject(new Error('Nothing to add'));
       if (this.isChair) return Promise.reject(new Error('The chair writes notes directly'));
       const id = noteId || C.randomId();
-      return new Promise((resolve, reject) => {
+      const waiting = this.noteWaits.get(id);
+      if (waiting) return waiting.promise;
+      const promise = new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           this.noteWaits.delete(id);
           reject(new Error((st.chair ? st.chair.name : 'The chair') + "'s side panel has not confirmed the note. Adding it again will not write it twice."));
@@ -282,6 +316,8 @@
         this._send({ t: 'note', sid: st.sid, id, from: this.me, tab, applicant, text: body, resend: !!resend }, this.noteWaitMs)
           .catch(e => { clearTimeout(timer); this.noteWaits.delete(id); reject(e); });
       });
+      this.noteWaits.get(id).promise = promise;
+      return promise;
     }
 
     // Written off the message queue, so a slow write never delays a vote or
@@ -363,17 +399,18 @@
         for (const [email, v] of this.sealed) {
           try {
             const opened = await C.openVote(this.chairKeys.privateKey, v.sealed, aad);
-            votes.push({ email, name: v.name, sealed: await C.sealVote(m.pub, opened, aad) });
+            votes.push({ email, name: v.name, id: v.id, sealed: await C.sealVote(m.pub, opened, aad) });
           } catch (_) { /* a vote that does not open is left out, as on Reveal */ }
         }
       }
       const next = JSON.parse(JSON.stringify(st));
       next.rev++;
+      this.termsUsed = next.term = Math.max(st.term || 0, this.termsUsed) + 1;
       next.chair = { email: this.offer.email, name: this.offer.name };
       next.chairPub = m.pub;
       // Kept until the new chair is heard from; otherwise the chair comes back.
       this._endHandOver();
-      this.handing = { st: JSON.parse(JSON.stringify(st)), keys: this.chairKeys, sealed: new Map(this.sealed), rev: next.rev, name: next.chair.name };
+      this.handing = { st: JSON.parse(JSON.stringify(st)), keys: this.chairKeys, sealed: new Map(this.sealed), name: next.chair.name };
       this.handing.timer = setTimeout(() => {
         this.queue = this.queue.then(() => this._takeBack()).catch(e => { this.lastError = e.message; });
       }, this.handoffWaitMs);
@@ -400,11 +437,12 @@
       this.isChair = true;
       this.chairKeys = h.keys;
       this.sealed = h.sealed;
-      // Well past anything the other panel may have sent, so this state wins.
-      this.st = Object.assign(h.st, { rev: h.rev + 100 });
+      // Still the earlier term: if the new chair did take over, theirs wins.
+      this.st = h.st;
       this.offerError = h.name + ' did not take the chair, so it is still yours.';
       this._seenSelf();
       await this._broadcast();
+      await this._resendVote();
     }
 
     async _onHandoff(m) {
@@ -413,13 +451,14 @@
       this.chairKeys = this.pendingKeys;
       this.pendingKeys = null;
       this.sealed.clear();
-      for (const v of m.votes || []) if (v && v.email && v.sealed) this.sealed.set(v.email, { name: String(v.name || v.email), sealed: v.sealed });
+      for (const v of m.votes || []) if (v && v.email && v.sealed) this.sealed.set(v.email, { name: String(v.name || v.email), sealed: v.sealed, id: v.id || null });
       const t = this.now();
       this.present.clear();
       for (const p of m.st.people || []) if (p && p.email) this.present.set(p.email, { name: String(p.name || p.email), at: t });
       this._seenSelf();
       this.st = m.st;
       await this._broadcast();
+      await this._resendVote();
     }
 
     _chairOnly() {
@@ -431,7 +470,7 @@
       if (!st) return null;
       return {
         sid: st.sid, isChair: this.isChair, chair: st.chair, tab: st.tab, sheetRow: st.sheetRow, id: st.id || null, n: st.n, total: st.total,
-        chairGone: this.chairGone(), myVoteIn: !!this.myVote && (st.votedBy || []).includes(this.me.email),
+        chairGone: this.chairGone(), myVoteIn: this._voteIn(),
         round: st.round, voters: st.voters.slice(), present: st.present,
         revealed: st.revealed ? st.revealed.slice() : null, recorded: st.recorded, myVote: this.myVote,
         rowRev: st.rowRev || 0, people: (st.people || []).slice(),

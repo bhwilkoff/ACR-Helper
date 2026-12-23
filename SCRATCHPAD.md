@@ -9,8 +9,8 @@
   to the chair's panel, which writes it with the member's name), and the
   chair can make anyone present the chair (decision 017). Verified in the
   local harness and `node --test` only; **not yet verified in a real call**.
-- **v0.13.0 (2026-12-23)**: audit fixes (decision 018), in a pull request
-  until Ben says to merge. Verified with `node --test` and the local
+- **v0.13.1 (2026-12-23)**: audit fixes (decision 018) and fixes from their
+  review, in two pull requests until Ben says to merge. Verified with `node --test` and the local
   harness; **not verified in a real call**, including that Meet always gives
   a meeting code. Open for Ben: the Rotate key promise (P5).
 - **Sheets**: Minerva accounts open the real sheet, all others the TEST
