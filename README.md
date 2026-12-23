@@ -13,6 +13,6 @@ Nothing is built yet. Start with:
 - `docs/MEET-ADDON.md`: how a Meet add-on works, what was measured in
   real calls, and the one-time Google setup.
 
-The method (skills in `.claude/skills/`, the process docs in `docs/`)
+The method (skills from plugins, the process docs in `docs/`)
 comes from UniversalAppTemplate, with everything about native apps left
 out.
