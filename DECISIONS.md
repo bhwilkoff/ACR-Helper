@@ -221,8 +221,9 @@ window (account and permission together). One Tap is off for everyone
 (v0.8.1): for a new person it adds Google's own "Confirm you want to sign in"
 window (measured, with and without FedCM), and a returning person's button
 press already finishes with no visible window. Google's Meet guide only
-"strongly recommends" One Tap; if the Marketplace review insists, call
-oneTap() from viewSignIn again. Ben: "fewest clicks and fewest pop-ups".
+"strongly recommends" One Tap. The Marketplace listing was approved without
+it, so the unused One Tap code was removed (2026-12-23); it is in git
+history if a later review insists. Ben: "fewest clicks and fewest pop-ups".
 
 ## 015: Access can be asked for and given during a review (2026-11-26)
 
@@ -300,3 +301,27 @@ else can read them; the new chair broadcasts. If the new chair's panel
 closes mid-handover, anyone can start a new review, as when any chair
 leaves. Tests: `tests/acr-session.test.js`.
 
+---
+
+## 018: Writes find the applicant by Unique ID; a quiet chair is noticed (2026-12-23)
+
+An audit found that rows moving during a review could put a decision or a
+note on another applicant. Every write now re-reads the tab and finds the
+applicant by Unique ID, and writes nothing if the ID is gone or listed
+twice. The shared state carries the ID, so every panel shows the same
+person. A cell note already on the decision cell is kept.
+
+**Why:** a row number is only true until someone sorts or inserts.
+
+**How to apply:** all sheet writes go through `assets/acr-record.js`. The
+chair sends its state on every heartbeat; after 75 seconds of silence
+members are told and may start a new review (75, because Chrome can slow a
+hidden tab's timers to once a minute). A handover is taken back if the new
+chair is not heard from in 10 seconds. The panel does not share the real
+sheet with an address outside `realSheetDomains` (decision 016), and joins
+no channel without a meeting code. A small window remains between reading
+the tab and writing the cell; the Sheets API cannot lock a row.
+
+**Open for Ben:** requirement P5 promises a **Rotate key** control that
+does not exist, so someone removed from the sheet who kept the key can
+still read a later review whose meeting code they know.

@@ -125,6 +125,8 @@ applicant data somewhere new. The links open in a new browser tab.
 - R14. If the chair leaves, the current applicant can be recovered from
   the sheet (first undecided row). Votes in progress are lost and
   members vote again. This follows Ben's "nothing saved" choice.
+  After 75 seconds without word from the chair, members are told and can
+  start a new review (decision 018).
 
 ### 4.4 Voting
 

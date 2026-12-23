@@ -174,6 +174,32 @@
     return rows.map((r, i) => ({ r, i })).filter(x => !isEmpty(cell(x.r, ii)));
   }
 
+  // A tab's header row and its applicants, each with its place in the sheet
+  // and its Unique ID. null when the tab has no "Unique ID" column.
+  function parseTab(values) {
+    const h = findHeaderRow(values);
+    if (h < 0) return null;
+    const headers = values[h];
+    const ii = columnIndex(headers).get(headerKey(ID_COLUMN));
+    return { headers, rows: applicantRows(values.slice(h + 1), headers).map(x => ({ r: x.r, sheetRow: h + 1 + x.i, id: cell(x.r, ii).trim() })) };
+  }
+
+  // The next undecided row from `from`, then from the top, so a skipped
+  // applicant is never reported as decided.
+  function nextUndecidedWrapping(rows, headers, from) {
+    const n = nextUndecided(rows, headers, from);
+    return n >= 0 ? n : nextUndecided(rows, headers, 0);
+  }
+
+  // The real sheet is only for realSheetDomains (decision 016), so it is never
+  // shared from the panel with any other address.
+  function mayShare(email, sheetId, cfg) {
+    const domains = (cfg.realSheetDomains || []).map(d => String(d).toLowerCase());
+    if (sheetId !== cfg.spreadsheetId || !domains.length) return true;
+    const parts = String(email || '').toLowerCase().split('@');
+    return parts.length === 2 && !!parts[0] && domains.includes(parts[1]);
+  }
+
   function tally(votes) {
     const t = { Admit: 0, Waitlist: 0, Reject: 0, Discuss: 0 };
     for (const v of votes) if (t[v.choice] !== undefined) t[v.choice]++;
@@ -225,7 +251,7 @@
   }
 
   const lib = {
-    refusalKind, sheetFor, retrying,
+    refusalKind, sheetFor, retrying, parseTab, nextUndecidedWrapping, mayShare, noteLine,
     STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote, parseNotes,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,

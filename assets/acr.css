@@ -194,6 +194,7 @@ select, input { font: inherit; min-height: 36px; padding: 0 8px; border-radius: 
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .signin { padding: 24px; }
 .notes-box { padding: 6px 16px 10px; }
+.notes-box.kept-only > #note-open, .notes-box.kept-only > #note-form { display: none !important; }
 .note-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius); background: var(--quiet); color: var(--text); text-align: left; cursor: pointer; transition: background-color .12s; }
 .note-card:hover { background: var(--quiet-2); }
 .note-card .chair-badge { color: var(--text); }

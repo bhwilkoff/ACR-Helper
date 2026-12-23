@@ -80,7 +80,10 @@
   }
 
   async function openDoor({ sheetId, meetingCode, transportFor, onChange, now }) {
-    const { key, channel } = await C.doorChannel(sheetId, meetingCode || 'no-meeting');
+    // Never a shared stand-in: without the code, every call would share one
+    // door that anyone could read.
+    if (!meetingCode) throw new Error('Meet did not say which call this is');
+    const { key, channel } = await C.doorChannel(sheetId, meetingCode);
     return new Door({ key, channel, transport: transportFor(channel), onChange, now });
   }
 

@@ -74,3 +74,7 @@ test('a repeated ask is shown once; a new ask after Not now is shown again', asy
   assert.strictEqual(chair.pending().length, 1);
   guest.close();
 });
+
+test('no door opens without a meeting code', async () => {
+  await assert.rejects(openDoor({ sheetId: 's', meetingCode: null, transportFor: () => ({ subscribe() {} }) }), /which call/);
+});
