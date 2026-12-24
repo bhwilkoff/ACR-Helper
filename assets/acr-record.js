@@ -51,7 +51,7 @@
     const found = await findApplicant(api, sid, tab, id);
     const col = column(found, ACR.NOTES_COLUMN, tab);
     const current = String(found.row.r[col] === undefined ? '' : found.row.r[col]);
-    if (resend && current.includes(ACR.noteLine(text, name))) return { found, already: true };
+    if (resend && ACR.hasNote(current, text, name)) return { found, already: true };
     const value = ACR.appendNote(current, text, name);
     await api.writeCell(sid, tab, sheetId, found.row.sheetRow, col, value);
     setValue(found.row, col, value);

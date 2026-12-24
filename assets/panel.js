@@ -275,7 +275,6 @@
   }
 
   // ---------- review ----------
-  function rowIndexOf(id) { return S.rows.findIndex(x => x.id === id); }
   function sheetIdOf(title) { return (S.sheet.tabs.find(t => t.title === title) || {}).sheetId; }
   function connected() { return !S.transport || !S.transport.state || S.transport.state === 'joined'; }
   // Once connected, give a running chair time to answer before offering to start.
@@ -324,13 +323,13 @@
     }
     // The applicant is found by Unique ID. A row that has moved means the sheet
     // changed, so read the tab again.
-    let i = rowIndexOf(sv.id);
+    let i = ACR.rowIndexOf(S.rows, sv.id, sv.sheetRow);
     const at = sv.tab + '|' + sv.id + '|' + sv.sheetRow;
     if ((i < 0 || S.rows[i].sheetRow !== sv.sheetRow) && S.reloadedFor !== at) {
       try { await loadTab(sv.tab); } catch (e) { return viewError(e.message, e); }
       S.reloadedFor = at;
       if (S.sv !== sv) return;
-      i = rowIndexOf(sv.id);
+      i = ACR.rowIndexOf(S.rows, sv.id, sv.sheetRow);
     }
     if (i < 0) {
       sendStage({ type: 'waiting' });
@@ -657,7 +656,7 @@
       S.busy = false;
       if (res.changed) { S.confirm = { a, decision, current: res.current }; return render(); }
       S.pick = null;
-      await S.session.recorded(decision);
+      await S.session.recorded(decision, sv.round);
     } catch (e) {
       S.busy = false;
       if (e.status === 403) S.recordError = 'Your account can only view this spreadsheet, so it cannot record. Hand the chair to someone who can edit it.';

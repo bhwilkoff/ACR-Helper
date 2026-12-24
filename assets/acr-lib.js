@@ -143,6 +143,13 @@
     return isEmpty(before) ? line : before.replace(/\s+$/, '') + '\n' + line;
   }
 
+  // Whether the cell already holds exactly this note, not one that starts with
+  // the same words.
+  function hasNote(existing, text, name, date) {
+    const lines = s => '\n' + String(s || '').replace(/\r\n?/g, '\n') + '\n';
+    return lines(existing).includes(lines(noteLine(text, name, date)));
+  }
+
   // A notes cell, line by line, in the sheet's order. Only a line that carries
   // the name and date noteLine writes gets an author: the lines after it may be
   // someone else's, typed straight into the sheet, so they get none.
@@ -167,6 +174,13 @@
       if (di === undefined || isEmpty(cell(rows[i], di))) return i;
     }
     return -1;
+  }
+
+  // The row shown for an applicant. Two rows can carry the same Unique ID, so
+  // the one the chair chose is preferred.
+  function rowIndexOf(rows, id, sheetRow) {
+    const exact = rows.findIndex(x => x.id === id && x.sheetRow === sheetRow);
+    return exact >= 0 ? exact : rows.findIndex(x => x.id === id);
   }
 
   function applicantRows(rows, headers) {
@@ -251,7 +265,7 @@
   }
 
   const lib = {
-    refusalKind, sheetFor, retrying, parseTab, nextUndecidedWrapping, mayShare, noteLine,
+    refusalKind, sheetFor, retrying, parseTab, nextUndecidedWrapping, mayShare, noteLine, hasNote, rowIndexOf,
     STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote, parseNotes,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,

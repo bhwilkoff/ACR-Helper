@@ -331,7 +331,7 @@ test('a note sent again with the same id is written once', async () => {
   const third = m1.sendNote(Object.assign({ resend: true }, note));
   await drain(people);
   await third;
-  await again.catch(() => {});
+  await again;
   assert.strictEqual(writes, 1);
 });
 
@@ -377,4 +377,98 @@ test('after a reconnect the chair sends where the call is', async () => {
   assert.strictEqual(m1.view().n, 4);
   await chair.resync(); await drain(people);
   assert.strictEqual(m1.view().n, 9);
+});
+
+test('a chair who was offline after handing over does not take the call back', async () => {
+  const { people } = await room(3, { handoffWaitMs: 300 });
+  const [old, chair, m2] = people;
+  await old.start(APP); await chair.join(); await m2.join(); await drain(people);
+  const { send } = old.transport;
+  const receive = old._receive;
+  await old.handOver({ email: 't1@example.invalid', name: 'Test Member 1' });
+  // The old chair's connection drops as soon as the handover is sent.
+  old.transport.send = text => { send(text); if (old.handing) { old.transport.send = () => {}; old._receive = async () => {}; } };
+  await drain(people);
+  await chair.goTo({ tab: APP.tab, sheetRow: 9, id: '2026-TEST-0009', n: 9, total: 12 });
+  await new Promise(r => setTimeout(r, 400));
+  await drain(people);
+  assert.strictEqual(chair.view().isChair, true);
+  assert.strictEqual(old.view().isChair, true, 'offline, it believes no one took the chair');
+  old.transport.send = send; old._receive = receive;
+  await old.resync(); await drain(people);
+  assert.deepStrictEqual(people.map(p => p.view().isChair), [false, true, false]);
+  assert.deepStrictEqual(people.map(p => p.view().id), Array(3).fill('2026-TEST-0009'));
+});
+
+test('a changed vote that was lost is not shown as in, and is sent again', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  await chair.start(APP); await m1.join(); await drain(people);
+  await m1.vote('Admit'); await drain(people);
+  assert.strictEqual(m1.view().myVoteIn, true);
+  const { send } = m1.transport;
+  m1.transport.send = () => {};
+  await m1.vote('Reject'); await drain(people);
+  assert.strictEqual(m1.view().myVoteIn, false);
+  m1.transport.send = send;
+  await m1.heartbeat(); await drain(people);
+  assert.strictEqual(m1.view().myVoteIn, true);
+  await chair.reveal(); await drain(people);
+  assert.deepStrictEqual(m1.view().revealed, [{ name: 'Test Member 1', choice: 'Reject' }]);
+});
+
+test('a vote the old chair never got is counted when its sender becomes the chair', async () => {
+  const { people } = await room(2);
+  const [old, m1] = people;
+  await old.start(APP); await m1.join(); await drain(people);
+  const { send } = m1.transport;
+  m1.transport.send = () => {};
+  await m1.vote('Admit');
+  m1.transport.send = send;
+  await old.handOver({ email: 't1@example.invalid', name: 'Test Member 1' }); await drain(people);
+  assert.strictEqual(m1.view().myVoteIn, true);
+  await m1.reveal(); await drain(people);
+  assert.deepStrictEqual(old.view().revealed, [{ name: 'Test Member 1', choice: 'Admit' }]);
+});
+
+test('a note pressed twice while it is being sent is answered both times', async () => {
+  const { people } = await room(2, { noteWaitMs: 2000 });
+  const [chair, m1] = people;
+  let writes = 0;
+  chair.onNote = async () => { writes++; };
+  await chair.start(APP); await m1.join(); await drain(people);
+  const note = { tab: APP.tab, applicant: APP.id, text: 'x', noteId: 'n1' };
+  const both = Promise.all([m1.sendNote(note), m1.sendNote(Object.assign({ resend: true }, note))]);
+  await drain(people);
+  await both;
+  assert.strictEqual(writes, 1);
+});
+
+test('heartbeats waiting for a connection expire; what the chair does and joining do not', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  const ttls = [];
+  for (const p of people) { const { send } = p.transport; p.transport.send = (text, ttl) => { ttls.push(ttl); send(text); }; }
+  await m1.join(); await chair.start(APP); await drain(people);
+  assert.ok(ttls.length && ttls.every(t => t === undefined), 'join and state are kept');
+  ttls.length = 0;
+  await m1.heartbeat(); await chair.heartbeat(); await drain(people);
+  assert.strictEqual(ttls.filter(t => t > 0).length, 2);
+});
+
+test('a record that lands after the chair or the applicant changed marks nobody', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  await chair.start(APP); await m1.join(); await drain(people);
+  const round = chair.view().round;
+  // The sheet write was still under way when the chair moved on.
+  await chair.goTo({ ...APP, sheetRow: APP.sheetRow + 1, n: APP.n + 1 }); await drain(people);
+  await chair.recorded('Admit', round); await drain(people);
+  assert.strictEqual(m1.view().recorded, null);
+  // Or when the chair was handed over.
+  const next = chair.view().round;
+  await chair.handOver({ email: m1.me.email, name: m1.me.name }); await drain(people);
+  assert.strictEqual(chair.view().isChair, false);
+  await chair.recorded('Admit', next); await drain(people);
+  assert.strictEqual(m1.view().recorded, null);
 });

@@ -84,3 +84,17 @@ test('the real sheet is shared only with its own domains', () => {
   for (const bad of ['a@gmail.com', 'a@minerva.edu.evil.com', 'minerva.edu', 'a@b@minerva.edu']) assert.strictEqual(ACR.mayShare(bad, 'real', cfg), false, bad);
   assert.strictEqual(ACR.mayShare('a@gmail.com', 'test', cfg), true);
 });
+
+test('a resent note is written when the cell only holds a longer note that starts the same', async () => {
+  const api = start();
+  await R.addNote(args(api, { text: 'Strong essays' }));
+  assert.strictEqual((await R.addNote(args(api, { resend: true }))).already, false);
+  assert.deepStrictEqual(ACR.parseNotes(api.rows[1][3]).map(n => n.text), ['Strong essays', 'Strong']);
+});
+
+test('of two rows with one Unique ID, the row the chair chose is shown', () => {
+  const rows = [{ id: ADA, sheetRow: 1 }, { id: BO, sheetRow: 2 }, { id: ADA, sheetRow: 3 }];
+  assert.strictEqual(ACR.rowIndexOf(rows, ADA, 3), 2);
+  assert.strictEqual(ACR.rowIndexOf(rows, BO, 3), 1, 'a moved row is still found by its ID');
+  assert.strictEqual(ACR.rowIndexOf(rows, '2026-TEST-0009', 2), -1);
+});
