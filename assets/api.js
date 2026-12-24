@@ -69,6 +69,7 @@
       const rows = mock.tabs[tab];
       while (rows[rowIndex].length <= colIndex) rows[rowIndex].push('');
       rows[rowIndex][colIndex] = value;
+      if (note !== undefined) (mock.notes = mock.notes || {})[tab + '|' + rowIndex + '|' + colIndex] = note;
       return { mock: true, note };
     }
     return call(SHEETS + encodeURIComponent(id) + ':batchUpdate', {
@@ -79,6 +80,16 @@
         fields: note === undefined ? 'userEnteredValue' : 'userEnteredValue,note',
       } }] }),
     });
+  }
+
+  // The cell's note, so writing a new one can keep what is already there.
+  async function getNote(id, tab, rowIndex, colIndex) {
+    if (mock) return (mock.notes || {})[tab + '|' + rowIndex + '|' + colIndex] || '';
+    const a1 = ACR.quoteTab(tab) + '!' + ACR.columnLetter(colIndex) + (rowIndex + 1);
+    const j = await call(SHEETS + encodeURIComponent(id) + '?ranges=' + encodeURIComponent(a1) + '&fields=sheets.data.rowData.values.note');
+    const d = j.sheets && j.sheets[0] && j.sheets[0].data && j.sheets[0].data[0];
+    const c = d && d.rowData && d.rowData[0] && d.rowData[0].values && d.rowData[0].values[0];
+    return (c && c.note) || '';
   }
 
   async function getUserInfo() {
@@ -149,5 +160,5 @@
     mock.tabs[tab][rowIndex][colIndex] = value;
   }
 
-  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getCell, canEdit, writeCell, getUserInfo, getAcrKey, createAcrKey, ApiError };
+  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getCell, canEdit, writeCell, getNote, getUserInfo, getAcrKey, createAcrKey, ApiError };
 })();

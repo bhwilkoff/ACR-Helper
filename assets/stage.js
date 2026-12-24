@@ -232,14 +232,6 @@
     return;
   }
 
-  // Inside the panel (an iframe of this page) the panel posts messages directly.
-  if (window.parent !== window && params.get('inpanel') === '1') {
-    window.addEventListener('message', e => {
-      if (e.source === window.parent && e.origin === location.origin) onMessage(e.data);
-    });
-    return;
-  }
-
   const s = document.createElement('script');
   s.src = 'https://www.gstatic.com/meetjs/addons/1.2.0/meet.addons.js';
   s.onload = async () => {

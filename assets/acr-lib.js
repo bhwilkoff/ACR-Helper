@@ -143,6 +143,13 @@
     return isEmpty(before) ? line : before.replace(/\s+$/, '') + '\n' + line;
   }
 
+  // Whether the cell already holds exactly this note, not one that starts with
+  // the same words.
+  function hasNote(existing, text, name, date) {
+    const lines = s => '\n' + String(s || '').replace(/\r\n?/g, '\n') + '\n';
+    return lines(existing).includes(lines(noteLine(text, name, date)));
+  }
+
   // A notes cell, line by line, in the sheet's order. Only a line that carries
   // the name and date noteLine writes gets an author: the lines after it may be
   // someone else's, typed straight into the sheet, so they get none.
@@ -169,9 +176,42 @@
     return -1;
   }
 
+  // The row shown for an applicant. Two rows can carry the same Unique ID, so
+  // the one the chair chose is preferred.
+  function rowIndexOf(rows, id, sheetRow) {
+    const exact = rows.findIndex(x => x.id === id && x.sheetRow === sheetRow);
+    return exact >= 0 ? exact : rows.findIndex(x => x.id === id);
+  }
+
   function applicantRows(rows, headers) {
     const ii = columnIndex(headers).get(headerKey(ID_COLUMN));
     return rows.map((r, i) => ({ r, i })).filter(x => !isEmpty(cell(x.r, ii)));
+  }
+
+  // A tab's header row and its applicants, each with its place in the sheet
+  // and its Unique ID. null when the tab has no "Unique ID" column.
+  function parseTab(values) {
+    const h = findHeaderRow(values);
+    if (h < 0) return null;
+    const headers = values[h];
+    const ii = columnIndex(headers).get(headerKey(ID_COLUMN));
+    return { headers, rows: applicantRows(values.slice(h + 1), headers).map(x => ({ r: x.r, sheetRow: h + 1 + x.i, id: cell(x.r, ii).trim() })) };
+  }
+
+  // The next undecided row from `from`, then from the top, so a skipped
+  // applicant is never reported as decided.
+  function nextUndecidedWrapping(rows, headers, from) {
+    const n = nextUndecided(rows, headers, from);
+    return n >= 0 ? n : nextUndecided(rows, headers, 0);
+  }
+
+  // The real sheet is only for realSheetDomains (decision 016), so it is never
+  // shared from the panel with any other address.
+  function mayShare(email, sheetId, cfg) {
+    const domains = (cfg.realSheetDomains || []).map(d => String(d).toLowerCase());
+    if (sheetId !== cfg.spreadsheetId || !domains.length) return true;
+    const parts = String(email || '').toLowerCase().split('@');
+    return parts.length === 2 && !!parts[0] && domains.includes(parts[1]);
   }
 
   function tally(votes) {
@@ -225,7 +265,7 @@
   }
 
   const lib = {
-    refusalKind, sheetFor, retrying,
+    refusalKind, sheetFor, retrying, parseTab, nextUndecidedWrapping, mayShare, noteLine, hasNote, rowIndexOf,
     STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote, parseNotes,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,
