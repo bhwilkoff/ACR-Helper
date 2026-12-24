@@ -8,7 +8,6 @@ window.ACRSignIn = {
   start() {
     const main = document.getElementById('main');
     const say = t => { main.replaceChildren(Object.assign(document.createElement('p'), { textContent: t })); };
-    if (!window.opener) { say('Open ACR Helper from the side panel in Meet.'); return; }
     if (!ACR_CONFIG.oauthClientId) { say('Sign-in is not set up yet (needs the OAuth client ID).'); return; }
     const client = google.accounts.oauth2.initTokenClient({
       client_id: ACR_CONFIG.oauthClientId,

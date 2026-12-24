@@ -13,6 +13,10 @@
   review. Verified with `node --test` and the local
   harness; **not verified in a real call**, including that Meet always gives
   a meeting code. Open for Ben: the Rotate key control (P5).
+- **v0.14.0 (2026-12-24, pull request open)**: design audit fixes (decision
+  019). Verified with `node --test` and the harness; **not verified in a real
+  call**. The listing screenshots are retaken; uploading them to the public
+  listing needs Ben's word.
 - **Sheets**: Minerva accounts open the real sheet, all others the TEST
   copy (decision 016). Never test with real rows (P9).
 - **Pushed** v0.10.0 (78ca9d6), Ben: "Yes, please push".

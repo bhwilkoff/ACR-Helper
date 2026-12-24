@@ -15,6 +15,26 @@
     return e;
   }
 
+  // Vote progress, the reveal, and the record are said once, to a region that
+  // is never redrawn.
+  const announceEl = document.getElementById('announce');
+  let announced = '';
+  function announce(text) {
+    if (!text || text === announced) return;
+    announced = text;
+    announceEl.textContent = text;
+  }
+
+  function said(v) {
+    if (v.recorded) return 'Recorded: ' + v.recorded;
+    const vs = v.votes;
+    if (!vs) return '';
+    if (!vs.revealed) return vs.voters.length + ' of ' + vs.total + ' have voted';
+    const t = ACR.tally(vs.revealed);
+    const counts = ACR.VOTES.filter(c => t[c]).map(c => c + ' ' + t[c]).join(', ');
+    return 'Votes revealed: ' + (counts || 'no votes') + (vs.notVoted ? '. Not voted: ' + vs.notVoted : '');
+  }
+
   function msg(text) {
     root.replaceChildren(el('div', 'stage-msg', text));
   }
@@ -183,13 +203,14 @@
         row.append(box);
       }
       out.push(row);
+      if (vs.notVoted) out.push(el('div', 's-missing', 'Not voted: ' + vs.notVoted));
     }
     if (v.recorded) {
       const done = el('div', 's-recorded v-' + v.recorded);
       done.append(ACR_ICON(v.recorded), el('span', null, 'Recorded: ' + v.recorded));
       out.push(done);
-    } else if (v.applicant.decisionCell && !vs) {
-      out.push(el('div', 'muted', 'In the sheet: ' + v.applicant.decisionCell + (v.applicant.decision ? ' (' + v.applicant.decision + ')' : '')));
+    } else if (v.applicant.decisionCell) {
+      out.push(el('div', 's-decided', ACR.sheetStatus(v.applicant)));
     }
     return out;
   }
@@ -197,14 +218,14 @@
   function render(v) {
     lastView = v;
     switch (v && v.type) {
-      case 'applicant': renderApplicant(v); break;
+      case 'applicant': renderApplicant(v); announce(said(v)); break;
       case 'noaccess': msg("This review's spreadsheet isn't shared with you. Ask for access in the side panel."); break;
       case 'pick': msg('Choose the review spreadsheet in the side panel.'); break;
       case 'asked': msg((v.chair ? v.chair + ' is running a review. ' : '') + 'Waiting for access to the spreadsheet.'); break;
       case 'signin': msg('Sign in from the side panel to see the review.'); break;
       case 'waiting': msg('Waiting for the chair to start the review.'); break;
       case 'done': msg('Every applicant on this tab has a decision.'); break;
-      case 'error': msg('Something went wrong: ' + v.message); break;
+      case 'error': msg('Something went wrong: ' + v.message); announce('Something went wrong: ' + v.message); break;
       default: msg('Joining the review…');
     }
     updateDiag();
@@ -225,6 +246,8 @@
 
   window.addEventListener('resize', () => { markMore(); updateDiag(); });
   window.ACR_STAGE = { render, onMessage };
+
+  if (ACR_OUTSIDE(HARNESS, '../../support/', root)) return;
 
   if (HARNESS) {
     window.addEventListener('message', e => { if (e.source === window.parent) onMessage(e.data); });

@@ -63,6 +63,14 @@
     return j.values || [];
   }
 
+  // The first five rows of each tab, in one request.
+  async function getHeads(id, titles) {
+    if (mock) return titles.map(t => (mock.tabs[t] || []).slice(0, 5).map(r => r.slice()));
+    const q = titles.map(t => 'ranges=' + encodeURIComponent(ACR.quoteTab(t) + '!1:5')).join('&');
+    const j = await call(SHEETS + encodeURIComponent(id) + '/values:batchGet?' + q + '&valueRenderOption=FORMATTED_VALUE');
+    return (j.valueRanges || []).map(r => r.values || []);
+  }
+
   // Writes one cell's value and note together.
   async function writeCell(id, tab, sheetId, rowIndex, colIndex, value, note) {
     if (mock) {
@@ -160,5 +168,5 @@
     mock.tabs[tab][rowIndex][colIndex] = value;
   }
 
-  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getCell, canEdit, writeCell, getNote, getUserInfo, getAcrKey, createAcrKey, ApiError };
+  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getHeads, getCell, canEdit, writeCell, getNote, getUserInfo, getAcrKey, createAcrKey, ApiError };
 })();

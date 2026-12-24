@@ -79,3 +79,14 @@ test('a repeated ask is shown once; a new ask after Not now is shown again', asy
 test('no door opens without a meeting code', async () => {
   await assert.rejects(openDoor({ sheetId: 's', meetingCode: null, transportFor: () => ({ subscribe() {} }) }), /which call/);
 });
+
+test('a withdrawn ask leaves the list of the person who could share', async () => {
+  const { chair, guest } = await pair();
+  guest.ask({ name: 'Test Guest', email: 'guest@example.invalid' });
+  await drain([chair, guest]);
+  assert.strictEqual(chair.pending().length, 1);
+  await guest.withdraw();
+  await drain([chair, guest]);
+  assert.strictEqual(guest.asking, null);
+  assert.strictEqual(chair.pending().length, 0);
+});

@@ -120,6 +120,9 @@ applicant data somewhere new. The links open in a new browser tab.
   processed for a given meeting"). The picker lists the spreadsheet's
   tabs whose header row has a "Unique ID" column; members follow the
   chair's tab.
+- R12b. The chair can move a running review to another of those tabs, from
+  the applicant or from the all-decided screen; members follow and the chair
+  stays the chair (decision 019).
 - R13. A member who joins late, or reloads, catches up: their panel asks
   "where are we?" and the chair's panel answers.
 - R14. If the chair leaves, the current applicant can be recovered from
@@ -169,6 +172,8 @@ applicant data somewhere new. The links open in a new browser tab.
 - R23. A recorded decision shows on the stage ("Recorded: Waitlist")
   and the chair moves on. Changing a recorded decision is the same
   Record action, which shows the old value first.
+- R23a. The chair changes a recorded decision with **Change** beside it; the
+  votes stay, and the old value is shown before it is replaced (decision 019).
 - R24. The decision cell also gets a **cell note**: "Recorded by <chair's
   Google name>, <Mon D YYYY> in ACR Helper". No vote information goes in
   the note (Ben chose "Word + chair + date in a cell note").

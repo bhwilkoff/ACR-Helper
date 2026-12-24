@@ -214,6 +214,17 @@
     return parts.length === 2 && !!parts[0] && domains.includes(parts[1]);
   }
 
+  // The tabs a review can run on: a "Unique ID" header in the first rows.
+  // heads: each tab's first rows, in the order of titles.
+  function reviewableTabs(titles, heads) {
+    return titles.filter((t, i) => t !== '_acr' && findHeaderRow(heads[i] || []) >= 0);
+  }
+
+  // What the sheet already holds for this applicant, in the committee's words.
+  function sheetStatus(a) {
+    return a.decision ? 'Decided: ' + a.decision : 'In the sheet: ' + a.decisionCell;
+  }
+
   function tally(votes) {
     const t = { Admit: 0, Waitlist: 0, Reject: 0, Discuss: 0 };
     for (const v of votes) if (t[v.choice] !== undefined) t[v.choice]++;
@@ -269,7 +280,7 @@
     STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote, parseNotes,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,
-    columnLetter, quoteTab,
+    columnLetter, quoteTab, reviewableTabs, sheetStatus,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.ACR = lib;

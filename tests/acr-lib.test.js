@@ -141,3 +141,13 @@ test('notes: an ACR line names its writer; hand-typed lines never borrow one', (
   ]);
   assert.deepStrictEqual(ACR.parseNotes(''), []);
 });
+
+test('only tabs with a Unique ID header can be reviewed', () => {
+  const heads = [[['Unique ID', 'Name']], [['User ID', 'Math Score']], [['Title'], ['Unique ID']], []];
+  assert.deepStrictEqual(ACR.reviewableTabs(['Early Action', 'Scores', 'Regular Decision', 'Metabase Data'], heads), ['Early Action', 'Regular Decision']);
+});
+
+test('the decision in the sheet is said in the committee\u2019s words', () => {
+  assert.strictEqual(ACR.sheetStatus({ decisionCell: 'No', decision: 'Reject' }), 'Decided: Reject');
+  assert.strictEqual(ACR.sheetStatus({ decisionCell: 'Hold', decision: null }), 'In the sheet: Hold');
+});

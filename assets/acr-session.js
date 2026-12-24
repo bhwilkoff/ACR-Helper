@@ -264,7 +264,7 @@
     async _newRound() {
       this.sealed.clear();
       this._clearVote();
-      Object.assign(this.st, { round: C.randomId(), revealed: null, recorded: null });
+      Object.assign(this.st, { round: C.randomId(), revealed: null, recorded: null, notVoted: 0 });
       await this._broadcast();
     }
 
@@ -280,6 +280,8 @@
       }
       out.sort((a, b) => a.name.localeCompare(b.name));
       st.revealed = out;
+      // Counted now, so someone who joins later is not listed as missing.
+      st.notVoted = Math.max(this._presentCount(), this.sealed.size) - out.length;
       await this._broadcast();
     }
 
@@ -476,6 +478,7 @@
         chairGone: this.chairGone(), myVoteIn: this._voteIn(),
         round: st.round, voters: st.voters.slice(), present: st.present,
         revealed: st.revealed ? st.revealed.slice() : null, recorded: st.recorded, myVote: this.myVote,
+        notVoted: st.revealed ? st.notVoted || 0 : 0,
         rowRev: st.rowRev || 0, people: (st.people || []).slice(),
         offer: this.offer, offerError: this.offerError,
       };

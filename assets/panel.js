@@ -18,6 +18,7 @@
     sheet: null, tab: null, sheetTabId: null, headers: [], rows: [],
     session: null, sv: null, pick: null, confirm: null, busy: false, lastError: null, picked: false,
     lastStage: null, waited: false, waitTimer: null, reloadedFor: null, recordError: null, lobbyError: null,
+    changing: false, tabOpen: false, reviewable: null, lostFocus: null,
   };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -34,9 +35,12 @@
     if (iconName) b.prepend(icon(iconName));
     b.type = 'button';
     b.disabled = S.busy;
+    b.dataset.key = text;
     b.addEventListener('click', onClick);
     return b;
   }
+  // For a control whose words change, or that has none.
+  function keyed(node, key) { node.dataset.key = key; return node; }
   function linkRow(a) {
     const links = el('div', 'links');
     for (const l of ACR.buildLinks(a.id, a.pk)) {
@@ -47,10 +51,60 @@
     }
     return links;
   }
+  // A screen reader hears each event once: only a changed sentence is written
+  // to the one live region, which is never redrawn.
+  const $announce = document.getElementById('announce');
+  let announced = '';
+  function announce(text) {
+    if (!text || text === announced) return;
+    announced = text;
+    $announce.textContent = text;
+  }
+
+  // Redraw without losing the keyboard's place. Controls carry a data-key; the
+  // one in use is focused again, or the new main button if it is gone.
+  function keepFocus(boxes, draw) {
+    const active = document.activeElement;
+    const inside = !!active && boxes.some(box => box.contains(active));
+    const key = inside ? active.dataset.key : (active === document.body ? S.lostFocus : null);
+    const caret = inside && active.tagName === 'INPUT' ? [active.selectionStart, active.selectionEnd] : null;
+    draw();
+    if (!key) return;
+    // A frame the person has left is not given the focus back until they return.
+    if (!document.hasFocus()) { S.lostFocus = key; return; }
+    const find = sel => boxes.map(box => box.querySelector(sel)).find(Boolean);
+    let target = find('[data-key="' + CSS.escape(key) + '"]');
+    if (target && target.disabled && S.busy) { S.lostFocus = key; return; }
+    if (!target || target.disabled) target = find('.btn.filled:not(:disabled)') || find('button:not(:disabled), select, input');
+    if (!target) { S.lostFocus = key; return; }
+    S.lostFocus = null;
+    if (target !== document.activeElement) target.focus({ preventScroll: true });
+    if (caret && target.tagName === 'INPUT') target.setSelectionRange(caret[0], caret[1]);
+  }
+
+  // The block around a focused select stays in the page, so its open menu does
+  // not close when someone else votes.
+  function replaceMain(nodes) {
+    const active = document.activeElement;
+    const held = active && active.tagName === 'SELECT' && $main.contains(active) ? active.closest('[data-keep]') : null;
+    const at = held && held.parentNode === $main ? nodes.findIndex(n => n.dataset && n.dataset.keep === held.dataset.keep) : -1;
+    if (at < 0) return $main.replaceChildren(...nodes);
+    for (const n of Array.from($main.childNodes)) if (n !== held) n.remove();
+    held.before(...nodes.slice(0, at));
+    held.after(...nodes.slice(at + 1));
+  }
+
+  // Fades the bottom edge while there is more to scroll to, as the stage does.
+  function markMore() {
+    $main.classList.toggle('more', $main.scrollHeight - $main.clientHeight - $main.scrollTop > 4);
+  }
+  $main.addEventListener('scroll', markMore);
+  window.addEventListener('resize', markMore);
+
   function show(nodes, footNodes) {
     if (S.expiring) {
       const warn = el('p', 'error', 'Your Google sign-in ends in a few minutes. ');
-      const b = el('button', 'btn small', 'Stay signed in');
+      const b = keyed(el('button', 'btn small', 'Stay signed in'), 'stay');
       b.type = 'button';
       b.addEventListener('click', () => signIn(true));
       warn.append(b);
@@ -59,12 +113,16 @@
     // Once connected, say when the connection is down: what is on screen may be old.
     if (S.transport && S.transport.everJoined && !connected()) {
       nodes = [el('p', 'error', 'Reconnecting to the call\u2026')].concat(nodes);
+      announce('Reconnecting to the call');
     }
     const notesBox = document.getElementById('notes');
     if (notesBox) notesBox.hidden = true;
-    $main.replaceChildren(...nodes);
-    $foot.replaceChildren(...(footNodes || []));
-    $foot.hidden = !(footNodes && footNodes.length);
+    keepFocus([$foot, $main], () => {
+      replaceMain(nodes);
+      $foot.replaceChildren(...(footNodes || []));
+      $foot.hidden = !(footNodes && footNodes.length);
+    });
+    markMore();
     diag();
   }
 
@@ -86,6 +144,7 @@
   // again, and only a panel with no session starts over.
   function viewError(message, e) {
     S.lastError = message;
+    announce('Something went wrong: ' + message);
     const expired = e && e.status === 401;
     const retry = expired ? () => signIn(true) : S.session ? () => render() : boot;
     show([el('p', 'error', 'Something went wrong: ' + message)], [button(expired ? 'Sign in again' : 'Try again', '', retry)]);
@@ -135,7 +194,13 @@
     const a = location.ancestorOrigins;
     return (a && a.length) ? a[a.length - 1] : location.origin;
   }
-  function begin() { signIn(false); }
+  // Google's window opens from the press itself; while it is open the button
+  // says so. Closing that window brings the button back.
+  function begin(e) {
+    const b = e.currentTarget;
+    signIn(false);
+    if (tokenClient && b.isConnected) { b.disabled = true; b.textContent = 'Waiting for Google\u2026'; }
+  }
   function viewNoAccess() {
     show([el('p', null, "This review's spreadsheet isn't shared with " + S.me.email + '.')]
       .concat(S.picked && S.sheetRefusal ? [el('p', 'muted', 'Google said: ' + S.sheetRefusal)] : []),
@@ -188,19 +253,27 @@
     const a = d.asking;
     if (a.answer === 'declined') {
       show([el('p', null, 'The spreadsheet was not shared with you.')],
-        [button('Ask again', 'filled', askAccess)]);
+        [button('Ask again', 'filled', askAccess), otherAccount()]);
       sendStage({ type: 'noaccess' });
       return;
     }
-    const who = d.chair && d.chair.name ? d.chair.name : 'the chair';
-    const link = el('a', null, 'Or ask in Google Sheets');
+    const who = d.chair && d.chair.name ? d.chair.name : null;
+    const link = keyed(el('a', null, 'Or ask in Google Sheets'), 'sheets');
     link.href = 'https://docs.google.com/spreadsheets/d/' + SID + '/edit';
     link.target = '_blank'; link.rel = 'noopener noreferrer'; link.referrerPolicy = 'no-referrer';
     const linkP = el('p');
     linkP.append(link);
-    show([el('p', null, 'Asked ' + who + ' to share the review spreadsheet with ' + a.email + '.'),
-      el('p', 'muted', 'This opens by itself once it is shared.'), linkP]);
-    sendStage({ type: 'asked', chair: d.chair ? d.chair.name : null });
+    const bar = el('progress', 'waiting');
+    bar.setAttribute('aria-label', 'Waiting for access');
+    show([el('p', null, who ? 'Waiting for ' + who + ' to share the review spreadsheet.' : 'Waiting for someone who can share the spreadsheet.'),
+      bar, el('p', 'muted', 'Asked for ' + a.email + '.'), linkP],
+    [button('Cancel', '', cancelAsk), otherAccount()]);
+    sendStage({ type: 'asked', chair: who });
+  }
+  function cancelAsk() {
+    S.asking = false;
+    S.door.withdraw().catch(() => {});
+    viewNoAccess();
   }
   function accessGranted() {
     const by = S.door.asking.by;
@@ -219,14 +292,19 @@
       if (a.state === 'shared') {
         box.append(el('p', null, 'Shared with ' + a.email + ' (view only).'));
       } else {
+        const sharing = a.state === 'sharing';
         // The address is what gets access; the name is whatever the sender typed.
         box.append(el('p', null, a.email + ' asks to see the review.'), el('p', 'muted', 'Name given, not checked: ' + a.name));
         const allowed = mayShare(a.email);
         if (!allowed) box.append(el('p', 'error', 'Not a Minerva address, so it cannot be added to this sheet from here.'));
         if (a.error) box.append(el('p', 'error', a.error));
         const row = el('div', 'small-row');
-        if (allowed) row.append(button('Share', 'small', () => shareWithAsker(a)));
-        row.append(button('Not now', 'small', () => { d.answer(a.email, false, S.me.name).catch(() => {}); }));
+        if (allowed) {
+          const share = keyed(button(sharing ? 'Sharing\u2026' : 'Share', 'small', () => shareWithAsker(a)), 'share-' + a.email);
+          if (sharing) { share.disabled = true; share.setAttribute('aria-busy', 'true'); }
+          row.append(share);
+        }
+        if (!sharing) row.append(keyed(button('Not now', 'small', () => { d.answer(a.email, false, S.me.name).catch(() => {}); }), 'not-now-' + a.email));
         box.append(row);
       }
       out.push(box);
@@ -235,14 +313,18 @@
   }
   const mayShare = email => MOCK || ACR.mayShare(email, SID, ACR_CONFIG);
   async function shareWithAsker(a) {
-    if (!mayShare(a.email)) return;
+    if (!mayShare(a.email) || a.state === 'sharing') return;
     a.error = null;
+    a.state = 'sharing';
+    render();
     try {
       await API.shareWith(SID, a.email);
       await S.door.answer(a.email, true, S.me.name);
       setTimeout(() => S.door.clearShared(a.email), 8000);
     } catch (e) {
       a.error = (e.status === 403 ? 'Google did not let you share it: ' : 'Something went wrong: ') + e.message;
+      if (a.state === 'sharing') a.state = 'asked';
+      announce(a.error);
       render();
     }
   }
@@ -253,25 +335,76 @@
     // visible window. One Tap is off: for a new person it added Google's own
     // confirm window, and for a returning person it saved nothing (measured).
     show([el('p', 'muted', 'Sign in with the Google account the review spreadsheet is shared with.')],
-      [button('Sign in with Google', 'filled', begin)]);
+      [keyed(button('Sign in with Google', 'filled', begin), 'signin')]);
     sendStage({ type: 'signin' });
   }
 
-  function viewLobby() {
-    const sel = el('select');
-    for (const t of S.sheet.tabs) {
-      if (t.title === '_acr') continue;
-      const o = el('option', null, t.title); o.value = t.title; sel.append(o);
-    }
+  // Only tabs with a "Unique ID" header can be reviewed (R12a). Their first
+  // rows are read once each time the panel signs in.
+  let tabsLoading = null;
+  function loadReviewable() {
+    if (tabsLoading) return;
+    const titles = S.sheet.tabs.map(t => t.title).filter(t => t !== '_acr');
+    tabsLoading = API.getHeads(SID, titles).then(heads => {
+      S.reviewable = ACR.reviewableTabs(titles, heads);
+      render();
+    }, e => { tabsLoading = null; viewError(e.message, e); });
+  }
+
+  // The tab to review: a list when there is a choice, its name when there is
+  // one. Returns the block and the chosen title (null when nothing can start).
+  function tabPicker(current) {
     const field = el('label', 'field');
-    field.append(el('span', null, 'Tab to review'), sel);
-    if (S.lobbyTab) sel.value = S.lobbyTab;
+    field.dataset.keep = 'tab';
+    field.append(el('span', null, 'Tab to review'));
+    const tabs = S.reviewable;
+    if (!tabs) {
+      loadReviewable();
+      field.append(el('span', 'muted', 'Looking at the tabs\u2026'));
+      return { field, chosen: () => null };
+    }
+    if (!tabs.length) return { field: el('p', 'error', 'No tab in this spreadsheet has a Unique ID column.'), chosen: () => null };
+    if (tabs.length === 1) {
+      field.append(el('strong', null, tabs[0]));
+      return { field, chosen: () => tabs[0] };
+    }
+    const sel = keyed(el('select'), 'tab');
+    for (const t of tabs) { const o = el('option', null, t); o.value = t; sel.append(o); }
+    sel.value = tabs.includes(S.lobbyTab) ? S.lobbyTab : tabs.includes(current) ? current : tabs[0];
     sel.addEventListener('change', () => { S.lobbyTab = sel.value; });
-    show(accessRequests().concat([el('p', 'muted', 'No review is running in this call yet.'), field,
-      el('p', 'muted', 'Starting makes you chair: everyone who joins sees the applicant you choose.')],
-    S.lobbyError ? [el('p', 'error', S.lobbyError)] : []),
-      [button('Start review', 'filled', () => startReview(sel.value), 'start')]);
+    field.append(sel);
+    // Read from the page: a kept block holds an earlier redraw's select.
+    return { field, chosen: () => { const live = $main.querySelector('select[data-key="tab"]'); return live ? live.value : sel.value; } };
+  }
+
+  function viewLobby() {
+    const pick = tabPicker();
+    const start = keyed(button('Start review as chair', 'filled', () => { const t = pick.chosen(); if (t) startReview(t); }, 'start'), 'start');
+    start.disabled = S.busy || !pick.chosen();
+    show(accessRequests().concat([el('p', 'muted', 'No review is running in this call yet.'), pick.field],
+      S.lobbyError ? [el('p', 'error', S.lobbyError)] : []), [start]);
     sendStage({ type: 'waiting' });
+  }
+
+  // The chair moves the running review to another tab; everyone follows, and
+  // the chair stays the chair.
+  async function switchTab(title) {
+    if (!title || !S.sv || !S.sv.isChair || S.busy) return;
+    S.busy = true; S.recordError = null;
+    render();
+    try {
+      const parsed = ACR.parseTab(await API.getValues(SID, ACR.quoteTab(title)));
+      if (!parsed) throw new Error('No "Unique ID" column on ' + title);
+      S.busy = false;
+      if (!S.sv || !S.sv.isChair) return render();
+      useTab(title, parsed);
+      S.tabOpen = false; S.lobbyTab = title; S.pick = null; S.confirm = null; S.changing = false;
+      const first = ACR.nextUndecided(S.rows.map(x => x.r), S.headers, 0);
+      await S.session.goTo(first < 0 ? { tab: title, sheetRow: -1, n: S.rows.length, total: S.rows.length } : applicantRef(first));
+    } catch (e) {
+      S.busy = false;
+      viewError(e.message, e);
+    }
   }
 
   // ---------- review ----------
@@ -293,6 +426,7 @@
     const box = el('div', 'ask');
     const row = el('div', 'small-row');
     row.append(button('Start a new review', 'small', () => startReview(sv.tab)));
+    announce(sv.chair.name + ' has not been heard from for over a minute.');
     box.append(el('p', 'error', sv.chair.name + ' has not been heard from for over a minute.'), row);
     return [box];
   }
@@ -300,7 +434,7 @@
   function stageView(sv, a) {
     return {
       type: 'applicant', applicant: a, tab: sv.tab, position: { n: sv.n, total: sv.total },
-      votes: { total: sv.present, voters: sv.voters, revealed: sv.revealed },
+      votes: { total: sv.present, voters: sv.voters, revealed: sv.revealed, notVoted: sv.notVoted },
       recorded: sv.recorded,
     };
   }
@@ -318,7 +452,17 @@
     }
     if (sv.sheetRow < 0) {
       sendStage({ type: 'done' });
-      show(chairGoneNotice(sv).concat([el('p', null, 'Every applicant on this tab has a decision.')], chairLine(sv)), sv.isChair ? [button('Back to the first applicant', '', () => goTo(0))] : []);
+      announce('Every applicant on ' + sv.tab + ' has a decision.');
+      const nodes = chairGoneNotice(sv).concat([el('p', null, 'Every applicant on this tab has a decision.')], chairLine(sv));
+      const foot = [];
+      if (sv.isChair) {
+        const pick = tabPicker(sv.tab);
+        const start = keyed(button('Start review', 'filled', () => switchTab(pick.chosen()), 'start'), 'start');
+        start.disabled = S.busy || !pick.chosen();
+        nodes.push(pick.field);
+        foot.push(start, button('Back to the first applicant', '', () => goTo(0)));
+      }
+      show(nodes, foot);
       return updateNotes(sv, -1);
     }
     // The applicant is found by Unique ID. A row that has moved means the sheet
@@ -344,41 +488,80 @@
     sendStage(stageView(sv, a));
     if (S.confirm) return renderConfirm(a);
 
+    const revealed = !!sv.revealed;
     const head = el('div', 'compact');
-    head.append(el('h2', 'app-name', a.name || a.id), el('div', 'muted', a.id + ' · ' + sv.tab + (sv.isChair ? '' : ' · ' + sv.n + ' of ' + sv.total)));
+    const title = el('div', 'title-row');
+    title.append(el('h2', 'app-name', a.name || a.id));
+    // With the votes up, the chair's note card folds into this button.
+    if (revealed && sv.isChair) title.append(noteButton(sv));
+    const line = el('div', 'muted sub-line');
+    if (sv.isChair) {
+      const tab = keyed(el('button', 'tab-btn', sv.tab), 'tab-open');
+      tab.type = 'button';
+      tab.disabled = S.busy;
+      tab.append(icon('down'));
+      tab.setAttribute('aria-expanded', String(S.tabOpen));
+      tab.setAttribute('aria-label', 'Tab to review: ' + sv.tab);
+      tab.addEventListener('click', () => { S.tabOpen = !S.tabOpen; S.lobbyTab = sv.tab; render(); });
+      line.append(el('span', null, a.id + ' \u00b7'), tab);
+    } else line.textContent = a.id + ' \u00b7 ' + sv.tab + ' \u00b7 ' + sv.n + ' of ' + sv.total;
+    head.append(title, line);
+    const tabRow = [];
+    if (sv.isChair && S.tabOpen) {
+      const pick = tabPicker(sv.tab);
+      const go = button('Start review', 'small', () => switchTab(pick.chosen()));
+      go.disabled = S.busy || !pick.chosen();
+      const box = el('div', 'tab-switch');
+      box.dataset.keep = 'tab';
+      pick.field.removeAttribute('data-keep');
+      box.append(pick.field, go);
+      tabRow.push(box);
+    }
     // The links live on the main stage; they come here only if it would not open.
-    const nodes = chairGoneNotice(sv).concat(accessRequests(), [head], chairLine(sv), S.stageError ? [linkRow(a)] : []);
+    const nodes = chairGoneNotice(sv).concat(accessRequests(), [head], tabRow, chairLine(sv), S.stageError ? [linkRow(a)] : []);
 
     if (sv.recorded) {
-      nodes.push(el('p', 'recorded c-' + sv.recorded, 'Recorded: ' + sv.recorded));
-    } else if (!sv.revealed) {
+      const row = el('div', 'recorded-row');
+      row.append(el('p', 'recorded c-' + sv.recorded, 'Recorded: ' + sv.recorded));
+      if (sv.isChair && !S.changing) {
+        const change = keyed(button('Change', 'small', () => { S.changing = true; S.pick = sv.recorded; render(); }), 'change-decision');
+        change.setAttribute('aria-label', 'Change the decision');
+        row.append(change);
+      }
+      nodes.push(row);
+      announce('Recorded: ' + sv.recorded);
+    } else if (!revealed) {
       const grid = el('div', 'vote-grid');
       for (const c of ACRSession.CHOICES) {
-        const b = el('button', 'vote-btn v-' + c, c);
+        const b = keyed(el('button', 'vote-btn v-' + c, c), 'vote-' + c);
         b.prepend(icon(c));
         b.type = 'button';
         b.setAttribute('aria-pressed', String(sv.myVote === c));
         b.addEventListener('click', () => act(() => S.session.vote(c)));
         grid.append(b);
       }
-      nodes.push(grid);
-      nodes.push(el('p', 'muted', sv.voters.length + ' of ' + sv.present + ' have voted' +
-        (!sv.myVote ? '' : sv.myVoteIn ? ' · you can change your vote until Reveal' : ' · sending your vote…')));
+      const progress = sv.voters.length + ' of ' + sv.present + ' have voted';
+      nodes.push(grid, el('p', 'muted', progress));
+      if (sv.myVote) nodes.push(el('p', 'muted', sv.myVoteIn ? 'Your vote: ' + sv.myVote : 'Sending your vote\u2026'));
+      announce(progress);
     } else {
       const t = ACR.tally(sv.revealed);
       const counts = el('div', 'counts');
-      for (const c of ACRSession.CHOICES) counts.append(el('span', 'c-' + c, c + ' ' + t[c]));
+      for (const c of ACRSession.CHOICES) {
+        const box = el('div', 'count');
+        box.append(el('strong', 'c-' + c, c + ' ' + t[c]));
+        const names = sv.revealed.filter(r => r.choice === c).map(r => r.name);
+        if (names.length) box.append(el('span', 'names', names.join(', ')));
+        counts.append(box);
+      }
       nodes.push(counts);
-      const row = el('div', 'voters');
-      for (const r of sv.revealed) { const chip = el('span', 'chip', r.name + ' '); chip.append(el('b', 'c-' + r.choice, r.choice)); row.append(chip); }
-      nodes.push(row);
-      if (!sv.isChair) nodes.push(el('p', 'muted', sv.chair.name + ' records the committee\'s decision.'));
+      if (sv.notVoted) nodes.push(el('p', 'muted', 'Not voted: ' + sv.notVoted));
+      const said = ACRSession.CHOICES.filter(c => t[c]).map(c => c + ' ' + t[c]).join(', ');
+      announce('Votes revealed: ' + (said || 'no votes') + (sv.notVoted ? '. Not voted: ' + sv.notVoted : ''));
     }
-    if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', 'In the sheet: ' + a.decisionCell + (a.decision ? ' (' + a.decision + ')' : '')));
-    if (S.recordError && sv.isChair) nodes.push(el('p', 'error', S.recordError));
-    const refocus = document.activeElement && document.activeElement.id === 'go-to';
+    if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', ACR.sheetStatus(a)));
+    if (S.recordError && sv.isChair) { nodes.push(el('p', 'error', S.recordError)); announce(S.recordError); }
     show(nodes, sv.isChair ? chairControls(sv, a, i) : []);
-    if (refocus) { const n = document.getElementById('go-to'); if (n) n.focus(); }
     updateNotes(sv, i);
   }
 
@@ -388,9 +571,10 @@
     grid.setAttribute('role', 'group');
     grid.setAttribute('aria-label', 'Committee decision');
     for (const d of ACR.DECISIONS) {
-      const b = el('button', 'vote-btn v-' + d, d);
+      const b = keyed(el('button', 'vote-btn v-' + d, d), 'decide-' + d);
       b.prepend(icon(d));
       b.type = 'button';
+      b.disabled = S.busy;
       b.setAttribute('aria-pressed', String(S.pick === d));
       b.addEventListener('click', () => { S.pick = d; render(); });
       grid.append(b);
@@ -401,7 +585,8 @@
   // Every panel names the chair, at the top where it needs no scrolling. The
   // chair can make anyone present the chair, with every control (Ben, 2026-12-09).
   function chairLine(sv) {
-    const card = el('section', 'chair' + (sv.isChair ? ' mine' : ''));
+    const card = el('section', 'chair' + (sv.isChair ? ' mine' : '') + (sv.isChair && sv.revealed ? ' one-line' : ''));
+    card.dataset.keep = 'chair';
     const badge = el('span', 'chair-badge');
     badge.append(icon('chair'));
     const who = el('div', 'chair-who');
@@ -409,7 +594,7 @@
     card.append(badge, who);
     if (!sv.isChair) return [card];
     if (sv.offer) {
-      card.append(button('Cancel', 'small', () => S.session.cancelHandOver()),
+      card.append(keyed(button('Cancel', 'small', () => S.session.cancelHandOver()), 'offer-cancel'),
         el('p', 'chair-more muted', 'Handing the chair to ' + sv.offer.name + '\u2026'));
       return [card];
     }
@@ -418,19 +603,22 @@
       card.append(el('p', 'chair-alone muted', 'No one else has ACR Helper open'));
     } else {
       const change = button(S.chairOpen ? 'Close' : 'Change', 'small', () => { S.chairOpen = !S.chairOpen; S.nextChair = ''; render(); });
+      keyed(change, 'chair-change');
       change.setAttribute('aria-expanded', String(!!S.chairOpen));
       change.setAttribute('aria-label', S.chairOpen ? 'Close' : 'Change the chair');
       card.append(change);
     }
     if (sv.offerError) card.append(el('p', 'chair-more error', sv.offerError));
     if (!others.length || !S.chairOpen) return [card];
-    const sel = el('select');
+    const sel = keyed(el('select'), 'chair-select');
     sel.setAttribute('aria-label', 'New chair');
     const none = el('option', null, 'Choose someone'); none.value = ''; sel.append(none);
     for (const p of others) { const o = el('option', null, p.name); o.value = p.email; sel.append(o); }
     if (others.some(p => p.email === S.nextChair)) sel.value = S.nextChair;
-    const go = button('Make chair', 'small', () => {
-      const p = others.find(x => x.email === sel.value);
+    const go = button('Make chair', 'small', e => {
+      // Read from the page: a kept card holds an earlier redraw's select.
+      const chosen = e.currentTarget.parentNode.querySelector('select').value;
+      const p = others.find(x => x.email === chosen);
       S.nextChair = ''; S.chairOpen = false;
       if (p) act(() => S.session.handOver(p));
     });
@@ -470,16 +658,42 @@
   const $noteClose = document.getElementById('note-close');
   const $noteDone = document.getElementById('note-done');
   document.getElementById('note-badge').append(icon('note'));
+  const $noteLabel = document.getElementById('note-label');
+  const $noteTitle = document.getElementById('note-title');
   $noteClose.append(icon('Reject'));
   $noteDone.prepend(icon('Admit'));
   function noteForm(open) {
     $noteForm.hidden = !open;
     $noteOpen.hidden = open;
+    // A closed box with words in it says so, and shows how they begin.
+    const draft = $noteText.value.trim();
+    $noteTitle.textContent = draft ? 'Finish your note' : 'Write a note';
+    $noteLabel.textContent = draft ? draft.split('\n')[0] : 'Notes from Admissions';
     $noteAdd.disabled = !$noteText.value.trim();
     if (open) { $noteDone.hidden = true; $noteStatus.hidden = true; document.getElementById('note-by').textContent = 'Signed ' + S.me.name; }
   }
   $noteOpen.addEventListener('click', () => { noteForm(true); $noteText.focus(); });
-  $noteClose.addEventListener('click', () => { noteForm(false); $noteOpen.focus(); });
+  $noteClose.addEventListener('click', () => {
+    noteForm(false);
+    const small = $notes.classList.contains('icon-note') && $main.querySelector('[data-key="note"]');
+    if (small) { setNoteButton(small, true); small.focus(); } else $noteOpen.focus();
+  });
+  // The note card as one button beside the applicant's name.
+  function noteButton(sv) {
+    const b = keyed(el('button', 'btn round note-mini'), 'note');
+    b.type = 'button';
+    b.addEventListener('click', () => { noteForm(true); $noteText.focus(); });
+    // Words typed for the applicant before are not this one's draft.
+    setNoteButton(b, notesFor === sv.tab + '|' + sv.id);
+    return b;
+  }
+  function setNoteButton(b, mine) {
+    const draft = mine && !!$noteText.value.trim();
+    b.replaceChildren(icon('note'));
+    b.classList.toggle('draft', draft);
+    b.title = draft ? 'Finish your note' : 'Write a note';
+    b.setAttribute('aria-label', b.title);
+  }
   let noteBusy = false;
   $noteText.addEventListener('input', () => { $noteAdd.disabled = noteBusy || !$noteText.value.trim(); });
   // A draft stays with its applicant, so the chair moving on never erases it.
@@ -503,20 +717,25 @@
       noteForm(!!draft);
     } else if (at) noteAt = at;
     showDrafts(sv);
+    $notes.classList.toggle('icon-note', !!(on && sv.isChair && sv.revealed));
+    const mini = $main.querySelector('[data-key="note"]');
+    if (mini) setNoteButton(mini, true);
     $notes.classList.toggle('kept-only', !on);
     $notes.hidden = !on && $noteKept.hidden;
+    markMore();
   }
   function showDrafts(sv) {
-    $noteKept.replaceChildren(...Array.from(drafts.values(), d => {
+    const draw = () => $noteKept.replaceChildren(...Array.from(drafts.values(), d => {
       const box = el('div', 'ask');
       const row = el('div', 'small-row');
-      row.append(button('Add to ' + d.name, 'small', () => sendDraft(d)),
-        button('Discard', 'small', () => { drafts.delete(d.key); updateDraftsNow(); }));
+      row.append(keyed(button('Add to ' + d.name, 'small', () => sendDraft(d)), 'draft-add-' + d.key),
+        keyed(button('Discard', 'small', () => { drafts.delete(d.key); updateDraftsNow(); }), 'draft-drop-' + d.key));
       box.append(el('p', null, 'Unsent note for ' + d.name + ': ' + d.text));
       if (d.error) box.append(el('p', 'error', d.error));
       box.append(row);
       return box;
     }));
+    if ($noteKept.contains(document.activeElement)) keepFocus([$noteKept], draw); else draw();
     $noteKept.hidden = !sv || !drafts.size;
   }
   function updateDraftsNow() {
@@ -575,22 +794,24 @@
     } else {
       if ($noteText.value.trim() === text) { $noteText.value = ''; noteForm(false); }
       $noteDone.hidden = false;
+      announce('Note added for ' + target.name);
     }
   });
 
-  // Previous, the applicant's number (type another and press Go), and Skip.
+  // Previous, the applicant's number (type another and press Go), and the next
+  // one in the list, decided or not.
   // A half-typed number survives redraws, and only Go or Enter moves the call.
   function pager(sv, i) {
     const row = el('form', 'pager');
-    const prev = button('', 'round', () => goTo(i - 1), 'prev');
+    const prev = keyed(button('', 'round', () => goTo(i - 1), 'prev'), 'prev');
     prev.setAttribute('aria-label', 'Previous'); prev.title = 'Previous';
     prev.disabled = i <= 0 || S.busy;
-    const next = button('', 'round', () => goTo(i + 1), 'next');
-    next.setAttribute('aria-label', 'Skip'); next.title = 'Skip';
+    const next = keyed(button('', 'round', () => goTo(i + 1), 'next'), 'next');
+    next.setAttribute('aria-label', 'Next in the list'); next.title = 'Next in the list';
     next.disabled = i >= S.rows.length - 1 || S.busy;
     const key = sv.tab + '|' + sv.id;
     if (S.goFor !== key) { S.goFor = key; S.goDraft = null; }
-    const input = el('input');
+    const input = keyed(el('input'), 'go-to');
     input.id = 'go-to'; input.inputMode = 'numeric'; input.autocomplete = 'off';
     input.value = S.goDraft === null ? String(sv.n) : S.goDraft;
     input.setAttribute('aria-label', 'Go to applicant');
@@ -602,10 +823,22 @@
     go.type = 'submit';
     go.hidden = !wanted();
     input.addEventListener('focus', () => { if (S.goDraft === null) input.select(); });
-    input.addEventListener('input', () => { S.goDraft = input.value; go.hidden = !wanted(); });
+    const range = el('span');
+    // A number that is not on the tab says which ones are.
+    const check = () => {
+      const n = Number(input.value);
+      const bad = input.value.trim() !== '' && !(Number.isInteger(n) && n >= 1 && n <= S.rows.length);
+      input.setAttribute('aria-invalid', String(bad));
+      range.textContent = bad ? '1 to ' + S.rows.length : 'of ' + sv.total;
+      range.className = bad ? 'error' : 'muted';
+      if (bad) announce('Enter 1 to ' + S.rows.length);
+      go.hidden = !wanted();
+    };
+    input.addEventListener('input', () => { S.goDraft = input.value; check(); });
+    check();
     row.addEventListener('submit', e => { e.preventDefault(); const n = wanted(); if (n && !S.busy) goTo(n - 1); });
     const mid = el('div', 'pager-mid');
-    mid.append(input, el('span', 'muted', 'of ' + sv.total), go);
+    mid.append(input, range, go);
     row.append(prev, mid, next);
     return row;
   }
@@ -624,23 +857,45 @@
   }
 
   function chairControlsInner(sv, a, i) {
-    if (sv.recorded) return [button('Next applicant', 'filled', () => goNextUndecided(i), 'next'), pager(sv, i)];
-    if (!sv.revealed) return [button('Reveal votes', 'filled', () => act(() => S.session.reveal()), 'reveal'), pager(sv, i)];
+    if (sv.recorded && !S.changing) return [keyed(button('Next undecided', 'filled', () => goNextUndecided(i), 'next'), 'next-undecided'), pager(sv, i)];
+    if (!sv.revealed) {
+      const reveal = () => act(() => S.session.reveal());
+      const n = sv.voters.length;
+      const main = n
+        ? button('Reveal ' + n + ' of ' + sv.present + (sv.present === 1 ? ' vote' : ' votes'), 'filled', reveal, 'reveal')
+        : button('Decide without a vote', '', reveal);
+      return [keyed(main, 'reveal'), pager(sv, i)];
+    }
     const pick = decisionPicker();
-    const main = button(S.pick ? 'Record ' + S.pick : 'Pick the decision', 'filled', () => record(a, a.decisionCell));
-    main.disabled = !S.pick || S.busy;
+    // Changing a recorded decision needs a different one.
+    const same = !!sv.recorded && S.pick === sv.recorded;
+    const main = keyed(button(S.busy ? 'Recording\u2026' : S.pick ? 'Record ' + S.pick : 'Record', 'filled', () => {
+      // Anything else already in the cell is shown before it is replaced (R23).
+      if (a.decisionCell && a.decisionCell !== ACR.decisionToCell(S.pick)) {
+        S.confirm = { a, decision: S.pick, current: a.decisionCell };
+        return render();
+      }
+      record(a, a.decisionCell);
+    }), 'record');
+    main.disabled = !S.pick || same || S.busy;
+    if (S.busy) main.setAttribute('aria-busy', 'true');
     const row = el('div', 'main-row');
-    row.append(main, button('Vote again', '', () => act(() => S.session.voteAgain()), 'again'));
+    row.append(main, sv.recorded
+      ? keyed(button('Cancel', '', () => { S.changing = false; S.pick = null; render(); }), 'change-cancel')
+      : button('Vote again', '', () => act(() => S.session.voteAgain()), 'again'));
     return [pick, row, pager(sv, i)];
   }
 
   function renderConfirm(a) {
     const c = S.confirm;
-    show([el('p', null, 'The sheet changed since this applicant opened.'),
-      el('p', null, 'It now says: ' + (c.current || '(empty)')),
+    const was = ACR.cellToDecision(c.current);
+    const now = c.current ? c.current + (was ? ' (' + was + ')' : '') : '(empty)';
+    show([el('p', null, c.stale ? 'The sheet changed since this applicant opened.' : 'This applicant already has a decision.'),
+      el('p', null, 'It now says: ' + now),
       el('p', null, 'Replace it with ' + ACR.decisionToCell(c.decision) + ' (' + c.decision + ')?')],
     [button('Replace', 'filled', () => { const d = S.confirm; S.confirm = null; S.pick = d.decision; record(d.a, d.current); }),
       button('Cancel', '', () => { S.confirm = null; render(); })]);
+    announce('It now says ' + now + '. Replace it with ' + c.decision + '?');
   }
 
   // expected: what the chair saw in the decision cell. Anything else in the
@@ -654,8 +909,9 @@
       const res = await ACRRecord.recordDecision({ api: API, sid: SID, tab: sv.tab, sheetId: sheetIdOf(sv.tab), id: a.id, expected, decision, chairName: S.me.name });
       useTab(sv.tab, res.found);
       S.busy = false;
-      if (res.changed) { S.confirm = { a, decision, current: res.current }; return render(); }
+      if (res.changed) { S.confirm = { a, decision, current: res.current, stale: true }; return render(); }
       S.pick = null;
+      S.changing = false;
       await S.session.recorded(decision, sv.round);
     } catch (e) {
       S.busy = false;
@@ -682,6 +938,7 @@
 
   function goTo(i) {
     if (i < 0 || i >= S.rows.length) return;
+    S.changing = false; S.tabOpen = false;
     S.pick = null; S.confirm = null; S.recordError = null;
     act(() => S.session.goTo(applicantRef(i)));
   }
@@ -799,7 +1056,7 @@
         } catch (e) { return 'Google said: ' + e.message; }
       },
       onChange: v => {
-        if (S.sv && v && v.round !== S.sv.round) { S.pick = null; S.confirm = null; S.recordError = null; }
+        if (S.sv && v && v.round !== S.sv.round) { S.pick = null; S.confirm = null; S.recordError = null; S.changing = false; S.tabOpen = false; }
         const reread = S.sv && v && v.rowRev !== S.sv.rowRev && S.tab === v.tab;
         S.sv = v;
         if (S.door) S.door.setRunning(v && v.isChair ? S.me : null);
@@ -885,6 +1142,9 @@
 
   async function afterSignIn() {
     try {
+      // Nothing to press while the account and the sheet are read.
+      show([el('p', 'muted', 'Opening the review\u2026')]);
+      S.reviewable = null; tabsLoading = null;
       S.me = await API.getUserInfo();
       const sid = MOCK ? SID : ACR.sheetFor(S.me && S.me.email, ACR_CONFIG);
       if (sid !== SID) {
@@ -922,6 +1182,7 @@
 
   // ---------- boot ----------
   async function boot() {
+    if (ACR_OUTSIDE(HARNESS || MOCK, '../support/', $main)) return;
     try {
       if (MOCK) {
         await loadScript('../assets/mock.js?v=' + ACR_CONFIG.version);
