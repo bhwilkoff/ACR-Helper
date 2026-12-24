@@ -96,6 +96,8 @@ a { color: var(--link); }
 .s-voting { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .6em; max-height: 5.2em; overflow-y: auto; }
 .s-voting strong { font-weight: 500; margin-right: .3em; }
 .s-chip { padding: .15em .8em; border-radius: 1em; background: var(--quiet); }
+.s-decided { margin-left: auto; flex: none; padding: .15em .8em; border-radius: 1em; background: var(--quiet); color: var(--text-2); }
+.s-missing { flex: none; color: var(--text-2); }
 .s-tally { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5em; }
 .s-count { padding: .45em .8em; border-radius: var(--radius); background: color-mix(in srgb, var(--v) 14%, var(--bg)); max-height: 6em; overflow-y: auto; }
 .s-count-top { display: flex; align-items: center; gap: .4em; font-weight: 500; }
@@ -122,13 +124,17 @@ a { color: var(--link); }
 .link-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 18px; color: var(--text); text-decoration: none; font-weight: 500; background: var(--quiet); }
 .link-btn:hover { background: var(--quiet-2); }
 .link-btn.bad { color: var(--reject); font-weight: 400; }
-.voters { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.chip { padding: 2px 10px; border-radius: 12px; background: var(--surface-2); }
-.chip b { font-weight: 500; }
 .c-Admit { color: var(--admit); } .c-Waitlist { color: var(--waitlist); }
 .c-Reject { color: var(--reject); } .c-Discuss { color: var(--discuss); }
-.counts { display: flex; gap: 16px; margin-top: 6px; font-weight: 500; }
-.recorded { margin-top: 10px; font-size: 18px; font-weight: 500; }
+.counts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
+.count { padding: 3px 8px; border-radius: 8px; background: var(--quiet); line-height: 1.3; }
+.count strong { display: block; font-weight: 500; }
+.names { display: block; font-size: 12px; overflow-wrap: anywhere; }
+.recorded-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.recorded { margin: 0; font-size: 18px; font-weight: 500; }
+.recorded-row .btn { flex: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.outside { padding: 24px; text-align: center; }
 .diag { position: fixed; bottom: 0; left: 0; right: 0; font: 11px/1.3 ui-monospace, Menlo, monospace; background: var(--surface-2); color: var(--text-2); padding: 4px 8px; white-space: pre-wrap; }
 
 /* ---------- panel ---------- */
@@ -139,6 +145,7 @@ a { color: var(--link); }
 .panel header p { margin: 0; color: var(--text-2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .panel header p:empty::before { content: "ACR Helper"; }
 .panel main { flex: 1; overflow-y: auto; min-height: 0; padding: 12px 16px; }
+.panel main.more { mask-image: linear-gradient(to bottom, #000 calc(100% - 2em), transparent); }
 .panel footer { padding: 10px 16px 12px; border-top: 1px solid var(--quiet-2); display: flex; flex-direction: column; gap: 8px; }
 .icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 16px; border-radius: 18px; border: 0; background: var(--quiet, var(--surface)); color: var(--text); font-weight: 500; cursor: pointer; transition: background-color .12s; }
@@ -147,6 +154,7 @@ a { color: var(--link); }
 .btn.filled { min-height: 48px; border-radius: 24px; width: 100%; font-size: 15px; gap: 8px; }
 .btn.filled:hover:not(:disabled) { opacity: .9; }
 .btn:disabled { opacity: .45; cursor: default; }
+.btn[aria-busy="true"] { opacity: .75; cursor: progress; }
 .btn.small { flex: 1; min-height: 32px; padding: 0 12px; }
 .btn.round { width: 36px; padding: 0; flex: none; }
 .vote-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0 8px; }
@@ -158,7 +166,8 @@ a { color: var(--link); }
 .main-row .btn.filled { flex: 1; width: auto; min-width: 0; }
 .vote-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 60px; font-size: 13px; padding: 0; border-radius: var(--radius); border: 2px solid transparent; background: var(--quiet); color: var(--text); font-weight: 500; cursor: pointer; transition: background-color .12s; }
 .vote-btn .icon { width: 22px; height: 22px; color: var(--text-2); }
-.vote-btn:hover { background: var(--quiet-2); }
+.vote-btn:hover:not(:disabled) { background: var(--quiet-2); }
+.vote-btn:disabled { opacity: .45; cursor: default; }
 .v-Admit { --v: var(--admit); } .v-Waitlist { --v: var(--waitlist); }
 .v-Reject { --v: var(--reject); } .v-Discuss { --v: var(--discuss); }
 .vote-btn[aria-pressed="true"] { border-color: var(--v); background: color-mix(in srgb, var(--v) 16%, var(--bg)); }
@@ -173,7 +182,6 @@ select, input { font: inherit; min-height: 36px; padding: 0 8px; border-radius: 
 .panel main > p { margin: 8px 0; }
 .small-row { display: flex; gap: 8px; }
 .label { font-size: 12px; font-weight: 500; color: var(--text-2); margin: 12px 0 0; }
-.panel .counts { flex-wrap: wrap; gap: 4px 12px; margin-top: 14px; }
 .panel .links { margin: 12px 0 0; }
 .chair { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 10px; padding: 8px 10px; border-radius: var(--radius); background: var(--quiet); }
 .chair-badge { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--quiet-2); color: var(--text-2); }
@@ -187,6 +195,22 @@ select, input { font: inherit; min-height: 36px; padding: 0 8px; border-radius: 
 .chair-more { flex: 1 0 100%; margin: 0; }
 .chair-pick { display: flex; gap: 8px; }
 .chair-pick select { flex: 1; min-width: 0; min-height: 32px; }
+.chair.one-line { margin-top: 6px; padding: 4px 8px; gap: 4px 8px; }
+.chair.one-line .chair-badge { width: 24px; height: 24px; }
+.chair.one-line .chair-who strong, .chair.one-line .chair-label { display: inline; margin-right: 6px; }
+.chair.one-line .btn { min-height: 28px; }
+.title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.title-row .app-name { min-width: 0; overflow-wrap: anywhere; }
+.note-mini { position: relative; }
+.note-mini.draft::after { content: ""; position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.sub-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.tab-btn { display: inline-flex; align-items: center; gap: 2px; min-height: 24px; padding: 0 6px; border: 0; border-radius: 6px; background: var(--quiet); color: var(--text); font: inherit; cursor: pointer; }
+.tab-btn .icon { width: 14px; height: 14px; }
+.tab-switch { display: flex; align-items: end; gap: 8px; }
+.tab-switch .field { flex: 1; min-width: 0; margin: 8px 0 0; }
+.tab-switch .btn { flex: none; }
+.waiting { width: 100%; accent-color: var(--accent); }
+.pager-mid input[aria-invalid="true"] { border: 2px solid var(--reject); }
 .pager { display: flex; align-items: center; justify-content: space-between; margin: 0; }
 .pager-mid { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .pager-mid input { width: 52px; min-height: 32px; padding: 0 4px; text-align: center; }
@@ -195,6 +219,9 @@ select, input { font: inherit; min-height: 36px; padding: 0 8px; border-radius: 
 .signin { padding: 24px; }
 .notes-box { padding: 6px 16px 10px; }
 .notes-box.kept-only > #note-open, .notes-box.kept-only > #note-form { display: none !important; }
+.notes-box.icon-note > #note-open { display: none !important; }
+.notes-box.icon-note:has(> #note-kept[hidden]):has(> #note-form[hidden]) { padding: 0; }
+.note-card .chair-who .chair-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .note-card { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--radius); background: var(--quiet); color: var(--text); text-align: left; cursor: pointer; transition: background-color .12s; }
 .note-card:hover { background: var(--quiet-2); }
 .note-card .chair-badge { color: var(--text); }

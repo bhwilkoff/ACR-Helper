@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://accounts.google.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; img-src 'self' data: https:; connect-src 'self' https://accounts.google.com https://sheets.googleapis.com https://www.googleapis.com https://*.supabase.co wss://*.supabase.co; frame-src 'self' https://accounts.google.com https://docs.google.com; object-src 'none'; base-uri 'none'">
 <title>ACR Helper</title>
-<link rel="stylesheet" href="../assets/acr.css?v=0.13.1">
+<link rel="stylesheet" href="../assets/acr.css?v=0.14.0">
 </head>
 <body class="panel">
 <header>
@@ -18,7 +18,7 @@
   <div id="note-kept" hidden></div>
   <button type="button" id="note-open" class="note-card">
     <span id="note-badge" class="chair-badge"></span>
-    <span class="chair-who"><span class="chair-label">Notes from Admissions</span><strong>Write a note</strong></span>
+    <span class="chair-who"><span id="note-label" class="chair-label">Notes from Admissions</span><strong id="note-title">Write a note</strong></span>
     <span id="note-done" class="note-done" role="status" hidden>Added</span>
   </button>
   <div id="note-form" class="note-form" hidden>
@@ -29,18 +29,20 @@
   </div>
 </section>
 <footer id="foot" hidden></footer>
+<p id="announce" class="sr-only" role="status"></p>
 <div id="diag" class="diag" hidden></div>
-<script src="../assets/config.js?v=0.13.1"></script>
-<script src="../assets/acr-lib.js?v=0.13.1"></script>
-<script src="../assets/api.js?v=0.13.1"></script>
-<script src="../assets/acr-record.js?v=0.13.1"></script>
-<script src="../assets/acr-crypto.js?v=0.13.1"></script>
-<script src="../assets/acr-session.js?v=0.13.1"></script>
-<script src="../assets/acr-door.js?v=0.13.1"></script>
-<script src="../assets/realtime.js?v=0.13.1"></script>
-<script src="../assets/transport.js?v=0.13.1"></script>
+<script src="../assets/outside.js?v=0.14.0"></script>
+<script src="../assets/config.js?v=0.14.0"></script>
+<script src="../assets/acr-lib.js?v=0.14.0"></script>
+<script src="../assets/api.js?v=0.14.0"></script>
+<script src="../assets/acr-record.js?v=0.14.0"></script>
+<script src="../assets/acr-crypto.js?v=0.14.0"></script>
+<script src="../assets/acr-session.js?v=0.14.0"></script>
+<script src="../assets/acr-door.js?v=0.14.0"></script>
+<script src="../assets/realtime.js?v=0.14.0"></script>
+<script src="../assets/transport.js?v=0.14.0"></script>
 <script src="https://accounts.google.com/gsi/client" async></script>
-<script src="../assets/icons.js?v=0.13.1"></script>
-<script src="../assets/panel.js?v=0.13.1"></script>
+<script src="../assets/icons.js?v=0.14.0"></script>
+<script src="../assets/panel.js?v=0.14.0"></script>
 </body>
 </html>

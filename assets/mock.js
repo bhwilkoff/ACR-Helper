@@ -577,6 +577,7 @@ window.ACR_MOCK = {
 ""
 ]
 ],
+"Scores": [["User ID", "Math Score"], ["900001", "5.8"]],
 "Regular Decision": [
 [
 "Unique ID",

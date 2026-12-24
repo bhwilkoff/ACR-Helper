@@ -472,3 +472,15 @@ test('a record that lands after the chair or the applicant changed marks nobody'
   await chair.recorded('Admit', next); await drain(people);
   assert.strictEqual(m1.view().recorded, null);
 });
+
+test('the reveal says how many present did not vote, and a later joiner is not counted', async () => {
+  const { people } = await room(3);
+  const [chair, m1] = people;
+  await chair.start({ tab: 'Early Action', sheetRow: 2, id: '2026-TEST-0001', n: 1, total: 3 }); await drain(people);
+  await m1.vote('Admit'); await drain(people);
+  await chair.reveal(); await drain(people);
+  assert.strictEqual(m1.view().notVoted, 2);
+  chair._seen({ name: 'Late Member', email: 'late@example.invalid' });
+  await chair._broadcast(); await drain(people);
+  assert.strictEqual(m1.view().notVoted, 2);
+});

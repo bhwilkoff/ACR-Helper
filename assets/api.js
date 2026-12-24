@@ -50,8 +50,8 @@
       if (mockLocked) throw new ApiError(404, 'Requested entity was not found.');
       return { title: mock.title, tabs: Object.keys(mock.tabs).map((t, i) => ({ title: t, sheetId: i })) };
     }
-    const j = await call(SHEETS + encodeURIComponent(id) + '?fields=properties.title,sheets.properties(sheetId,title)');
-    return { title: j.properties.title, tabs: j.sheets.map(s => ({ title: s.properties.title, sheetId: s.properties.sheetId })) };
+    const j = await call(SHEETS + encodeURIComponent(id) + '?fields=properties.title,sheets.properties(sheetId,title,sheetType)');
+    return { title: j.properties.title, tabs: j.sheets.map(s => ({ title: s.properties.title, sheetId: s.properties.sheetId, type: s.properties.sheetType })) };
   }
 
   async function getValues(id, range) {
@@ -61,6 +61,14 @@
     }
     const j = await call(SHEETS + encodeURIComponent(id) + '/values/' + encodeURIComponent(range) + '?valueRenderOption=FORMATTED_VALUE');
     return j.values || [];
+  }
+
+  // The first five rows of each tab, in one request.
+  async function getHeads(id, titles) {
+    if (mock) return titles.map(t => (mock.tabs[t] || []).slice(0, 5).map(r => r.slice()));
+    const q = titles.map(t => 'ranges=' + encodeURIComponent(ACR.quoteTab(t) + '!1:5')).join('&');
+    const j = await call(SHEETS + encodeURIComponent(id) + '/values:batchGet?' + q + '&valueRenderOption=FORMATTED_VALUE');
+    return (j.valueRanges || []).map(r => r.values || []);
   }
 
   // Writes one cell's value and note together.
@@ -160,5 +168,5 @@
     mock.tabs[tab][rowIndex][colIndex] = value;
   }
 
-  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getCell, canEdit, writeCell, getNote, getUserInfo, getAcrKey, createAcrKey, ApiError };
+  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getHeads, getCell, canEdit, writeCell, getNote, getUserInfo, getAcrKey, createAcrKey, ApiError };
 })();

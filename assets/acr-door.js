@@ -29,7 +29,10 @@
       let m;
       try { m = await C.open(this.key, text, this.channel); } catch (_) { return; }
       if (!m || typeof m.t !== 'string') return;
-      if (m.t === 'ask' && m.from && m.from.email && !this.asking) {
+      if (m.t === 'withdraw' && m.from && !this.asking) {
+        const a = this.asks.get(m.from.email);
+        if (a && a.nonce === m.nonce && a.state !== 'shared') { a.state = 'dismissed'; this.onChange(); }
+      } else if (m.t === 'ask' && m.from && m.from.email && !this.asking) {
         const known = this.asks.get(m.from.email);
         if (known && known.nonce === m.nonce) { if (known.state === 'asked' && this.chair) await this._send({ t: 'running', chair: this.chair }); return; }
         this.asks.set(m.from.email, { name: String(m.from.name || m.from.email), email: String(m.from.email), nonce: m.nonce, state: 'asked' });
@@ -55,12 +58,21 @@
       this.asking = { email: me.email, name: me.name, answer: null };
       this.granted = false;
       this._stopAsking();
-      const nonce = C.randomId();
+      const nonce = this._nonce = C.randomId();
       const send = () => this._send({ t: 'ask', nonce, from: { name: me.name, email: me.email } }).catch(() => {});
       send();
       this._timer = setInterval(send, ASK_EVERY_MS);
       this.onChange();
     }
+    // The asker changes their mind: stop asking and take the request back.
+    async withdraw() {
+      const a = this.asking;
+      if (!a) return;
+      this._stopAsking();
+      this.asking = null;
+      await this._send({ t: 'withdraw', nonce: this._nonce, from: { email: a.email } });
+    }
+
     _stopAsking() { clearInterval(this._timer); this._timer = null; }
 
     // Someone with access. chair: { name } while a review is running, else null.

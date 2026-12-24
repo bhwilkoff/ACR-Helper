@@ -328,3 +328,19 @@ the tab and writing the cell; the Sheets API cannot lock a row.
 
 **Open for Ben:** the **Rotate key** control in requirement P5 is not
 built yet.
+
+## 019. Design audit fixes (2026-12-24)
+
+From a design audit of the panel, stage, and pages opened outside Meet.
+
+- The chair can change a recorded decision (**Change**). Any different value
+  already in the cell is shown and confirmed before it is replaced (R22, R23).
+- The chair can move a running review to another tab, from the applicant or
+  from the all-decided screen. It is a `goTo`, so the chair and the review
+  stay. Only tabs with a "Unique ID" header are offered (R12a).
+- The reveal button says how many votes it will reveal. With none it reads
+  **Decide without a vote**. The number present who did not vote is counted at
+  the reveal and shown on the panel and stage.
+- A request for access can be taken back (`withdraw` on the door channel).
+- Redraws keep keyboard focus, and one live region on the panel and one on the
+  stage announce votes, the reveal, the record, and errors.
