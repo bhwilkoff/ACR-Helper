@@ -13,7 +13,9 @@
   review. Verified with `node --test` and the local
   harness; **not verified in a real call**, including that Meet always gives
   a meeting code. Open for Ben: the Rotate key control (P5).
-- **v0.14.0 (2026-12-24, pull request open)**: design audit fixes (decision
+- **v0.14.1 (2026-12-24)**: one-line notes and capped access requests
+  (decision 020). Verified with `node --test`; **not verified in a real call**.
+- **v0.14.0 (2026-12-24, merged)**: design audit fixes (decision
   019). Verified with `node --test` and the harness; **not verified in a real
   call**. The listing screenshots are retaken; uploading them to the public
   listing needs Ben's word.

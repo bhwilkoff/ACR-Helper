@@ -344,3 +344,9 @@ From a design audit of the panel, stage, and pages opened outside Meet.
 - A request for access can be taken back (`withdraw` on the door channel).
 - Redraws keep keyboard focus, and one live region on the panel and one on the
   stage announce votes, the reveal, the record, and errors.
+
+## 020. Notes are one line, and requests for access are capped (2026-12-24)
+
+A note from the panel is written to the cell as one line with one writer. The
+panel shows at most six open requests for access at a time, each with a
+well-formed address and a short, plain name.
