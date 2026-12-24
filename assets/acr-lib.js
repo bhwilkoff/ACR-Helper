@@ -133,9 +133,15 @@
   }
 
   // Notes from the sidebar go on a new line with the date and the writer's name.
+  // One note is one line: a line break typed into a note, or carried in a name,
+  // would start a line that parseNotes reads as a separate note, and could be
+  // written to read as someone else's.
+  function oneLine(s) {
+    return String(s === undefined || s === null ? '' : s).replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ').trim();
+  }
   function noteLine(text, name, date) {
     const d = date || new Date();
-    return `${MONTHS[d.getMonth()]} ${d.getDate()} ${d.getFullYear()}, ${name} (ACR): ${String(text).trim()}`;
+    return `${MONTHS[d.getMonth()]} ${d.getDate()} ${d.getFullYear()}, ${oneLine(name)} (ACR): ${oneLine(text)}`;
   }
   function appendNote(existing, text, name, date) {
     const line = noteLine(text, name, date);
