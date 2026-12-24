@@ -455,3 +455,20 @@ test('heartbeats waiting for a connection expire; what the chair does and joinin
   await m1.heartbeat(); await chair.heartbeat(); await drain(people);
   assert.strictEqual(ttls.filter(t => t > 0).length, 2);
 });
+
+test('a record that lands after the chair or the applicant changed marks nobody', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  await chair.start(APP); await m1.join(); await drain(people);
+  const round = chair.view().round;
+  // The sheet write was still under way when the chair moved on.
+  await chair.goTo({ ...APP, sheetRow: APP.sheetRow + 1, n: APP.n + 1 }); await drain(people);
+  await chair.recorded('Admit', round); await drain(people);
+  assert.strictEqual(m1.view().recorded, null);
+  // Or when the chair was handed over.
+  const next = chair.view().round;
+  await chair.handOver({ email: m1.me.email, name: m1.me.name }); await drain(people);
+  assert.strictEqual(chair.view().isChair, false);
+  await chair.recorded('Admit', next); await drain(people);
+  assert.strictEqual(m1.view().recorded, null);
+});

@@ -656,7 +656,7 @@
       S.busy = false;
       if (res.changed) { S.confirm = { a, decision, current: res.current }; return render(); }
       S.pick = null;
-      await S.session.recorded(decision);
+      await S.session.recorded(decision, sv.round);
     } catch (e) {
       S.busy = false;
       if (e.status === 403) S.recordError = 'Your account can only view this spreadsheet, so it cannot record. Hand the chair to someone who can edit it.';

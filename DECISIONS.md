@@ -326,6 +326,5 @@ sheet with an address outside `realSheetDomains` (decision 016), and joins
 no channel without a meeting code. A small window remains between reading
 the tab and writing the cell; the Sheets API cannot lock a row.
 
-**Open for Ben:** requirement P5 promises a **Rotate key** control that
-does not exist, so someone removed from the sheet who kept the key can
-still read a later review whose meeting code they know.
+**Open for Ben:** the **Rotate key** control in requirement P5 is not
+built yet.

@@ -283,7 +283,10 @@
       await this._broadcast();
     }
 
-    async recorded(decision) {
+    // round: the one the write was made in. A write that ends after the chair
+    // or the applicant changed says nothing about what is on screen now.
+    async recorded(decision, round) {
+      if (round && (!this.isChair || !this.st || this.st.round !== round)) return;
       this._chairOnly();
       this.st.recorded = decision;
       await this._broadcast();
