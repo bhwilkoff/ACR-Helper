@@ -60,8 +60,12 @@ ALLOWED = [
     # ('"colour"', "why this string must keep the other spelling"),
 ]
 
-STRING = re.compile(r'"(?:[^"\\\n]|\\.)*"')
-COMMENT_START = ("//", "///", "*", "'", "<!--", "#")
+# All three JavaScript quotes. A line at a time, so a template literal that
+# spans lines is not read.
+STRING = re.compile(r""""(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`""")
+COMMENT_START = ("//", "/*", "*", "<!--", "#")
+# Made-up applicant data for the test harness, not words the app says.
+SKIP = {"assets/mock.js"}
 
 
 def literals(path):
@@ -83,7 +87,7 @@ def main():
     checked = 0
     for label, pattern in TARGETS:
         for path in ROOT.glob(pattern):
-            if "build/" in str(path) or "/Tests/" in str(path):
+            if "build/" in str(path) or "/Tests/" in str(path) or path.relative_to(ROOT).as_posix() in SKIP:
                 continue
             for lineno, text, raw in literals(path):
                 checked += 1
@@ -110,6 +114,10 @@ def main():
     probe = "the programme is a colour behaviour"
     if len(WORD.findall(probe)) != 3:
         print("FAIL: control — the matcher does not find known British spellings.")
+        return 1
+    planted = """a('the colour'); b("a behaviour"); c(`one ${x} programme`);"""
+    if len([w for m in STRING.finditer(planted) for w in WORD.findall(m.group(0))]) != 3:
+        print("FAIL: control — a British spelling in one of the three quotes is not read.")
         return 1
     print(f"  ok   control — {checked} strings examined; the matcher finds "
           f"{len(WORD.findall(probe))} of 3 planted spellings")
