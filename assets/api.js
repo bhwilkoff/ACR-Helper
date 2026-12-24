@@ -50,8 +50,8 @@
       if (mockLocked) throw new ApiError(404, 'Requested entity was not found.');
       return { title: mock.title, tabs: Object.keys(mock.tabs).map((t, i) => ({ title: t, sheetId: i })) };
     }
-    const j = await call(SHEETS + encodeURIComponent(id) + '?fields=properties.title,sheets.properties(sheetId,title)');
-    return { title: j.properties.title, tabs: j.sheets.map(s => ({ title: s.properties.title, sheetId: s.properties.sheetId })) };
+    const j = await call(SHEETS + encodeURIComponent(id) + '?fields=properties.title,sheets.properties(sheetId,title,sheetType)');
+    return { title: j.properties.title, tabs: j.sheets.map(s => ({ title: s.properties.title, sheetId: s.properties.sheetId, type: s.properties.sheetType })) };
   }
 
   async function getValues(id, range) {

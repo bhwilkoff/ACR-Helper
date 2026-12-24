@@ -344,7 +344,8 @@
   let tabsLoading = null;
   function loadReviewable() {
     if (tabsLoading) return;
-    const titles = S.sheet.tabs.map(t => t.title).filter(t => t !== '_acr');
+    // A chart tab has no cells, and asking for its rows fails the whole request.
+    const titles = S.sheet.tabs.filter(t => t.title !== '_acr' && (t.type || 'GRID') === 'GRID').map(t => t.title);
     tabsLoading = API.getHeads(SID, titles).then(heads => {
       S.reviewable = ACR.reviewableTabs(titles, heads);
       render();
@@ -894,7 +895,8 @@
       el('p', null, 'It now says: ' + now),
       el('p', null, 'Replace it with ' + ACR.decisionToCell(c.decision) + ' (' + c.decision + ')?')],
     [button('Replace', 'filled', () => { const d = S.confirm; S.confirm = null; S.pick = d.decision; record(d.a, d.current); }),
-      button('Cancel', '', () => { S.confirm = null; render(); })]);
+      // Keyed as the Record button, so a second press of Enter cancels and never replaces.
+      keyed(button('Cancel', '', () => { S.confirm = null; render(); }), 'record')]);
     announce('It now says ' + now + '. Replace it with ' + c.decision + '?');
   }
 
