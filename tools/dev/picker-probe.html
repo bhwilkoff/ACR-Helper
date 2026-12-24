@@ -16,7 +16,8 @@
 <script src="https://accounts.google.com/gsi/client"></script>
 <script src="https://apis.google.com/js/api.js"></script>
 <script>
-const SID = ACR_CONFIG.spreadsheetId;
+// Only ever the TEST copy (REQUIREMENTS P9): spreadsheetId is the real sheet.
+const SID = ACR_CONFIG.testSpreadsheetId;
 const log = (...a) => { document.getElementById('log').textContent += a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n'; };
 let token = null;
 const client = google.accounts.oauth2.initTokenClient({
