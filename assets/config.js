@@ -17,6 +17,6 @@ window.ACR_CONFIG = {
   scopes: 'https://www.googleapis.com/auth/drive.file openid email profile',
   // The sign-in helper (worker/, decision 024), which keeps a sign-in alive
   // through a long meeting. Empty: Google's one-hour sign-in only.
-  authUrl: '',
-  version: '0.15.0',
+  authUrl: 'https://acr-auth.benwilkoff.workers.dev',
+  version: '0.15.1',
 };
