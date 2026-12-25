@@ -36,3 +36,14 @@ test('other sites, made-up renewal keys, and Google refusals get nothing', async
     assert.strictEqual((await handle(post('/token', { code: 'c', verifier: 'v' }), env)).status, 401);
   });
 });
+
+test('a passing fault at Google keeps the renewal key usable', async () => {
+  const { handle, seal } = await import('../worker/src/index.mjs');
+  const renew = await seal(env.SESSION_SECRET, { t: 'TEST-refresh', until: 10000 });
+  await withGoogle({ error: 'internal_failure' }, async () => {
+    assert.strictEqual((await handle(post('/renew', { renew }), env, 1)).status, 502);
+  });
+  await withGoogle({ error: 'invalid_grant' }, async () => {
+    assert.strictEqual((await handle(post('/renew', { renew }), env, 1)).status, 401);
+  });
+});

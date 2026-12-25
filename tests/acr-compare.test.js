@@ -49,3 +49,11 @@ test('no country, no comparison', () => {
   const c = C.compare('2026-TEST-0001', null, C.parseReviewed([tab([['2026-TEST-0001', '', '1', '', '']])]));
   assert.match(c.none, /no citizenship country/);
 });
+
+test('an applicant missing from Metabase is still counted within one cycle', () => {
+  const pool = C.parsePool([POOL_HEAD, ['b', '2026-TEST-0002', 'BR', 'Fall 2027'], ['c', '2026-TEST-0008', 'BR', 'Fall 2026'], ['d', '2026-TEST-0009', '', 'Fall 2027']]);
+  const c = C.compare('2026-TEST-0001', pool, C.parseReviewed([tab([brazil(1, 50, ''), brazil(2, 60, '')])]));
+  assert.strictEqual(c.cycle, 'Fall 2027');
+  assert.strictEqual(c.groups[0].applications, 1);
+  assert.strictEqual(c.unread, 1);
+});

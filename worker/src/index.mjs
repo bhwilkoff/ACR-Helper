@@ -51,6 +51,9 @@ export async function handle(request, env, now = Date.now()) {
   if (request.headers.get('Origin') !== env.ORIGIN) return answer(403, { error: 'origin' });
   if (request.method === 'OPTIONS') return answer(204, null);
   if (request.method !== 'POST') return answer(405, { error: 'method' });
+  // 401 makes the panel drop its renewal key, so only a grant Google has
+  // ended gets one; a passing fault at Google is worth trying again.
+  const refused = g => answer(g.body.error === 'invalid_grant' ? 401 : 502, { error: g.body.error || 'unavailable' });
   const path = new URL(request.url).pathname;
   let body;
   try { body = JSON.parse((await request.text()).slice(0, 4000)); } catch (_) { return answer(400, { error: 'body' }); }
@@ -58,7 +61,7 @@ export async function handle(request, env, now = Date.now()) {
   if (path === '/token') {
     if (!body.code || !body.verifier) return answer(400, { error: 'body' });
     const g = await google(env, { grant_type: 'authorization_code', code: String(body.code), code_verifier: String(body.verifier), redirect_uri: env.REDIRECT_URI });
-    if (!g.ok) return answer(401, { error: g.body.error || 'refused' });
+    if (!g.ok) return refused(g);
     const out = { access_token: g.body.access_token, expires_in: g.body.expires_in, scope: g.body.scope || '' };
     if (g.body.refresh_token) out.renew = await seal(env.SESSION_SECRET, { t: g.body.refresh_token, until: now + RENEW_FOR_MS });
     return answer(200, out);
@@ -68,7 +71,7 @@ export async function handle(request, env, now = Date.now()) {
     try { held = await unseal(env.SESSION_SECRET, body.renew); } catch (_) { return answer(401, { error: 'renew' }); }
     if (!(held.until > now)) return answer(401, { error: 'expired' });
     const g = await google(env, { grant_type: 'refresh_token', refresh_token: held.t });
-    if (!g.ok) return answer(401, { error: g.body.error || 'refused' });
+    if (!g.ok) return refused(g);
     return answer(200, { access_token: g.body.access_token, expires_in: g.body.expires_in });
   }
   return answer(404, { error: 'path' });

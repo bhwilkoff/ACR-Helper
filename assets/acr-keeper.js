@@ -11,21 +11,23 @@
 
   class Keeper {
     // api: findFiles, readFile, saveFile, getValues. key: names this meeting.
-    constructor({ api, sid, key, log, merge, now }) {
+    constructor({ api, sid, key, log, merge, noted, now }) {
       this.api = api;
       this.sid = sid;
       this.key = key;
       this.log = log;       // () => the session's record
       this.merge = merge;   // entries saved earlier, back into the session
       this.now = now || (() => Date.now());
-      this.noted = new Set();
+      this.noted = noted || new Set();
+      this.notes = 0;
       this.files = null;
       this.saved = '';
       this.link = null;
       this.chain = Promise.resolve();
     }
 
-    note(tab, id) { this.noted.add(tab + '|' + id); }
+    // Each note counts as a change, a second one on the same applicant too.
+    note(tab, id) { this.noted.add(tab + '|' + id); this.notes++; }
 
     // Picks up what an earlier panel saved for this meeting.
     async _open() {
@@ -46,7 +48,9 @@
       const out = new Map();
       const tabs = [...new Set(keys.map(k => k.split('|')[0]))];
       for (const tab of tabs) {
-        const parsed = ACR.parseTab(await this.api.getValues(this.sid, ACR.quoteTab(tab)));
+        let parsed = null;
+        // A tab renamed or removed since must not stop the rest of the report.
+        try { parsed = ACR.parseTab(await this.api.getValues(this.sid, ACR.quoteTab(tab))); } catch (e) { if (e.status !== 400) throw e; }
         if (!parsed) continue;
         for (const row of parsed.rows) {
           const key = tab + '|' + row.id;
@@ -69,7 +73,8 @@
         const noted = [...this.noted].sort();
         if (!log.length && !noted.length) return this.link;
         const data = JSON.stringify({ log, noted });
-        if (!force && data === this.saved) return this.link;
+        const state = this.notes + '|' + data;
+        if (!force && state === this.saved) return this.link;
         const props = kind => ({ acrMeeting: this.key, acrKind: kind });
         const day = new Date(log.length ? log[0].at : this.now());
         const date = `${ACR.MONTHS[day.getMonth()]} ${day.getDate()}, ${day.getFullYear()}`;
@@ -81,7 +86,7 @@
         const doc = await this.api.saveFile({ id: this.files.doc, name: `ACR meeting record, ${date}`, mimeType: DOC, contentType: 'text/html', body: html, props: props('report') });
         this.files.doc = doc.id;
         this.link = doc.webViewLink || this.link;
-        this.saved = data;
+        this.saved = state;
         return this.link;
       });
       this.chain = run.catch(() => {});

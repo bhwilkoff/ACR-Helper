@@ -441,7 +441,7 @@
       type: 'applicant', applicant: a, tab: sv.tab, position: { n: sv.n, total: sv.total },
       votes: {
         total: sv.present, voters: sv.voters, revealed: sv.revealed, missing: sv.missing,
-        split: ACR.isSplit(sv.revealed), discussed: sv.discussed, again: sv.again,
+        split: sv.split, discussed: sv.discussed, again: sv.again,
       },
       recorded: sv.recorded, compare: comparisonFor(a.id),
     };
@@ -478,10 +478,12 @@
   // ---------- the meeting record (chair) ----------
   function saveRecord(force) {
     if (!S.keeper) return Promise.resolve(null);
+    const had = hasRecord();
     return S.keeper.save(force).then(link => {
       const was = S.saveError;
       S.saveError = null;
-      if (was && S.sv) render();
+      // An earlier panel's record may just have been picked up.
+      if ((was || had !== hasRecord()) && S.sv) render();
       return link;
     }, e => {
       S.saveError = e.message;
@@ -636,8 +638,9 @@
     } else if (revealed) {
       nodes.push(...voteResult(sv));
     }
+    // Offered whenever there is something to report: the meeting may end on any screen.
     if (sv.isChair) nodes.push(...reportNodes());
-    if (sv.isChair && sv.recorded && hasRecord()) nodes.push(reportButton(''));
+    if (sv.isChair && hasRecord()) nodes.push(reportButton(''));
     if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', ACR.sheetStatus(a)));
     if (S.recordError && sv.isChair) { nodes.push(el('p', 'error', S.recordError)); announce(S.recordError); }
     show(nodes, sv.isChair ? chairControls(sv, a, i) : []);
@@ -650,7 +653,7 @@
   function voteResult(sv) {
     const t = ACR.tally(sv.revealed);
     const out = [];
-    const split = ACR.isSplit(sv.revealed) && !sv.recorded;
+    const split = sv.split && !sv.recorded;
     if (split) {
       const box = el('div', 'ask split');
       box.append(el('p', null, sv.discussed ? 'Split decision, discussed.' : 'Split decision: discuss before deciding.'));
@@ -977,7 +980,7 @@
       return [keyed(main, 'reveal'), pager(sv, i)];
     }
     // A split vote is talked through first: vote again, or say it was discussed.
-    if (!sv.recorded && !sv.discussed && ACR.isSplit(sv.revealed)) {
+    if (!sv.recorded && !sv.discussed && sv.split) {
       return [keyed(button('Vote again', 'filled', () => act(() => S.session.voteAgain()), 'again'), 'record'),
         button('Decide after discussion', '', () => act(() => S.session.discussed())), pager(sv, i)];
     }
@@ -1181,7 +1184,7 @@
     });
     S.keeper = new ACRKeeper.Keeper({
       api: API, sid: SID, key: await ACRKeeper.meetingKey(SID, S.meetingCode),
-      log: () => S.session.record(), merge: entries => S.session.merge(entries),
+      log: () => S.session.record(), merge: entries => S.session.merge(entries), noted: S.session.notedKeys,
     });
     if (transport.onReconnect) transport.onReconnect(() => S.session.resync().catch(() => {}));
     if (transport.onState) transport.onState(state => { if (state === 'joined') waitForReview(); if (!S.busy) render(); });

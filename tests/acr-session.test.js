@@ -521,3 +521,30 @@ test('the chair marks a split vote as discussed and every panel hears it', async
   await chair.voteAgain(); await drain(people);
   assert.strictEqual(m1.view().discussed, false);
 });
+
+test('after a split, voting again and deciding with no vote still needs discussion', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  await chair.start(APP); await m1.join(); await drain(people);
+  await chair.vote('Admit'); await m1.vote('Reject'); await drain(people);
+  await chair.reveal(); await drain(people);
+  await chair.voteAgain(); await drain(people);
+  await chair.reveal(); await drain(people);
+  assert.strictEqual(m1.view().split, true);
+});
+
+test('the new chair gets the old chair\'s rounds over its own stale ones, and the noted applicants', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  await chair.start(APP); await m1.join(); await drain(people);
+  await chair.vote('Admit'); await drain(people);
+  await chair.reveal(); await drain(people);
+  await chair.recorded('Admit'); await drain(people);
+  const round = chair.view().round;
+  m1.log.set(round, { ...m1.log.get(round), decision: null, recordedBy: null });
+  await chair.goTo({ ...APP, id: '2026-TEST-0005', n: 5 }); await drain(people);
+  chair.notedKeys.add('Early Action|2026-TEST-0009');
+  await chair.handOver({ email: m1.me.email, name: m1.me.name }); await drain(people);
+  assert.deepStrictEqual(m1.record().map(e => [e.decision, e.recordedBy, e.chair]), [['Admit', 'Test Chair', 'Test Chair']]);
+  assert.ok(m1.notedKeys.has('Early Action|2026-TEST-0009'));
+});

@@ -46,7 +46,11 @@
         ['Viet Nam', 'VN'], ['Russian Federation', 'RU'], ['Iran, Islamic Republic of', 'IR'], ['Turkey', 'TR'], ['Turkiye', 'TR'],
         ['Czech Republic', 'CZ'], ['Myanmar', 'MM'], ['Ivory Coast', 'CI'], ['Hong Kong', 'HK'], ['Palestine', 'PS'], ['Palestine, State of', 'PS'],
         ['Taiwan, Province of China', 'TW'], ['Tanzania, United Republic of', 'TZ'], ['Bolivia, Plurinational State of', 'BO'],
-        ['Venezuela, Bolivarian Republic of', 'VE'], ['Syrian Arab Republic', 'SY'], ['Moldova, Republic of', 'MD']]) byName.set(fold(n), c);
+        ['Venezuela, Bolivarian Republic of', 'VE'], ['Syrian Arab Republic', 'SY'], ['Moldova, Republic of', 'MD'],
+        ['Cabo Verde', 'CV'], ['Democratic Republic of the Congo', 'CD'], ['DR Congo', 'CD'], ['Congo, The Democratic Republic of the', 'CD'],
+        ['Republic of the Congo', 'CG'], ['Congo', 'CG'], ['Eswatini', 'SZ'], ['Swaziland', 'SZ'], ['The Gambia', 'GM'], ['Bahamas, The', 'BS'],
+        ['Brunei Darussalam', 'BN'], ["Lao People's Democratic Republic", 'LA'], ['Macedonia', 'MK'], ['Myanmar', 'MM'], ['Burma', 'MM'],
+        ['Palestinian Territory', 'PS'], ['Timor-Leste', 'TL'], ['Kyrgyz Republic', 'KG'], ['Slovak Republic', 'SK']]) byName.set(fold(n), c);
     }
     return byName.get(fold(s)) || null;
   }
@@ -127,7 +131,14 @@
     const code = self.code;
     const region = REGION_OF[code] || null;
     const listed = pool && pool.find(a => a.id === id);
-    const cycle = listed ? listed.cycle : '';
+    // Not listed: the cycle most of the committee's applicants are in, so the
+    // count never quietly covers every year.
+    let cycle = listed ? listed.cycle : '';
+    if (pool && !cycle) {
+      const counts = new Map();
+      for (const a of pool) if (a.cycle && people.has(a.id)) counts.set(a.cycle, (counts.get(a.cycle) || 0) + 1);
+      for (const [c, n] of counts) if (n > (counts.get(cycle) || 0)) cycle = c;
+    }
     const places = [{ key: 'country', name: countryName(code), has: c => c === code }];
     if (region) places.push({ key: 'region', name: region, has: c => !!c && REGION_OF[c] === region });
 
@@ -169,6 +180,8 @@
       // Why a list may be empty.
       few: others.every(list => list.length < MIN_OTHERS),
       noPool: !pool,
+      // Applications left out of the counts because their citizenship is blank or unrecognized.
+      unread: pool ? pool.filter(a => !a.code && (!cycle || a.cycle === cycle)).length : 0,
     };
   }
 

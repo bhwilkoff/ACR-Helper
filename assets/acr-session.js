@@ -8,6 +8,7 @@
 // Nothing here is ever written to storage (R20).
 (function (root) {
   const C = typeof module !== 'undefined' && module.exports ? require('./acr-crypto.js') : root.ACRCrypto;
+  const ACR = typeof module !== 'undefined' && module.exports ? require('./acr-lib.js') : root.ACR;
   const PRESENT_MS = 45000;
   const CHOICES = ['Admit', 'Waitlist', 'Reject', 'Discuss'];
   const NOTE_WAIT_MS = 20000;
@@ -61,6 +62,8 @@
       // Every panel keeps it from what the chair broadcasts, so it survives a
       // change of chair (Ben, 2026-12-25: record votes for audit).
       this.log = new Map();
+      // "tab|id" of applicants who got a note, so the record includes them.
+      this.notedKeys = new Set();
       transport.subscribe(text => { this.queue = this.queue.then(() => this._receive(text)).catch(e => { this.lastError = e.message; }); });
     }
 
@@ -71,18 +74,16 @@
     _note() {
       const st = this.st;
       if (!st || !st.revealed) return;
-      // Who chaired and who recorded stay as they were, whoever chairs later.
-      const was = this.log.get(st.round) || {};
-      const decision = st.recorded || null;
       this.log.set(st.round, {
-        round: st.round, at: st.revealedAt, tab: st.tab, id: st.id || null, chair: was.chair || st.chair.name,
-        votes: st.revealed, missing: st.missing || [], discussed: !!st.discussed, decision,
-        recordedBy: decision ? (was.decision === decision ? was.recordedBy : st.chair.name) : null,
+        round: st.round, at: st.revealedAt, tab: st.tab, id: st.id || null, chair: st.revealedBy,
+        votes: st.revealed, missing: st.missing || [], split: !!st.split, discussed: !!st.discussed,
+        decision: st.recorded || null, recordedBy: st.recorded ? st.recordedBy : null,
       });
     }
 
-    merge(entries) {
-      for (const e of entries || []) if (e && e.round && !this.log.has(e.round)) this.log.set(e.round, e);
+    // replace: these are newer than what is held (the last chair's own).
+    merge(entries, replace) {
+      for (const e of entries || []) if (e && e.round && (replace || !this.log.has(e.round))) this.log.set(e.round, e);
     }
 
     // Oldest first.
@@ -268,7 +269,7 @@
         chair: this.me, chairPub: this.chairKeys.publicJwk,
         tab: applicant.tab, sheetRow: applicant.sheetRow, id: applicant.id || null, n: applicant.n, total: applicant.total,
         voters: [], votedBy: [], present: 1, revealed: null, recorded: null,
-        revealedAt: 0, missing: [], discussed: false, again: false,
+        revealedAt: 0, revealedBy: null, recordedBy: null, missing: [], split: false, carrySplit: false, discussed: false, again: false,
         rowRev: 0, people: [],
       };
       this._clearVote();
@@ -280,12 +281,15 @@
       this._chairOnly();
       Object.assign(this.st, { tab: applicant.tab, sheetRow: applicant.sheetRow, id: applicant.id || null, n: applicant.n, total: applicant.total });
       this.st.again = false;
+      this.st.carrySplit = false;
       await this._newRound();
     }
 
     async voteAgain() {
       this._chairOnly();
       this.st.again = true;
+      // A split is not got past by voting again and then deciding with no vote.
+      this.st.carrySplit = !!this.st.split;
       await this._newRound();
     }
 
@@ -300,7 +304,7 @@
     async _newRound() {
       this.sealed.clear();
       this._clearVote();
-      Object.assign(this.st, { round: C.randomId(), revealed: null, recorded: null, revealedAt: 0, missing: [], discussed: false });
+      Object.assign(this.st, { round: C.randomId(), revealed: null, recorded: null, revealedAt: 0, revealedBy: null, recordedBy: null, missing: [], split: false, discussed: false });
       await this._broadcast();
     }
 
@@ -334,6 +338,8 @@
       st.revealed = out;
       st.missing = missing.map(m => (m.chair ? { name: m.name, chair: true } : { name: m.name }));
       st.revealedAt = t;
+      st.revealedBy = st.chair.name;
+      st.split = ACR.isSplit(out) || (!out.length && !!st.carrySplit);
       await this._broadcast();
     }
 
@@ -343,6 +349,7 @@
       if (round && (!this.isChair || !this.st || this.st.round !== round)) return;
       this._chairOnly();
       this.st.recorded = decision;
+      this.st.recordedBy = this.me.name;
       await this._broadcast();
     }
 
@@ -479,7 +486,7 @@
       this.st = next;
       this.chairHeardAt = this.now();
       this._emit();
-      await this._send({ t: 'handoff', sid: next.sid, to: next.chair.email, st: next, votes, log: this.record() }, this.handoffWaitMs);
+      await this._send({ t: 'handoff', sid: next.sid, to: next.chair.email, st: next, votes, log: this.record(), noted: Array.from(this.notedKeys) }, this.handoffWaitMs);
     }
 
     _endHandOver() {
@@ -514,7 +521,8 @@
       for (const p of m.st.people || []) if (p && p.email) this.present.set(p.email, { name: String(p.name || p.email), at: t });
       this._seenSelf();
       this.st = m.st;
-      this.merge(m.log);
+      this.merge(m.log, true);
+      for (const k of m.noted || []) this.notedKeys.add(k);
       await this._broadcast();
       await this._resendVote();
     }
@@ -532,7 +540,7 @@
         round: st.round, voters: st.voters.slice(), present: st.present,
         revealed: st.revealed ? st.revealed.slice() : null, recorded: st.recorded, myVote: this.myVote,
         missing: st.revealed ? (st.missing || []).slice() : [],
-        discussed: !!st.discussed, again: !!st.again,
+        split: !!st.split, discussed: !!st.discussed, again: !!st.again,
         rowRev: st.rowRev || 0, people: (st.people || []).slice(),
         offer: this.offer, offerError: this.offerError,
       };

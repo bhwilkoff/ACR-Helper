@@ -147,10 +147,12 @@
     const counts = card('Applications', 's-counts', 'Profile');
     const t = table('s-table', [''].concat(c.groups.map(g => g.name)));
     if (!c.noPool) row(t, c.cycle ? 'Applications, ' + c.cycle : 'Applications', c.groups.map(g => String(g.applications)));
+    if (!c.noPool && !c.cycle) t.querySelector('tr:last-child th').textContent = 'Applications, all cycles';
     row(t, 'On the committee\u2019s tabs', c.groups.map(g => String(g.reviewed)));
     for (const d of ['Admit', 'Waitlist', 'Reject']) row(t, { Admit: 'Recorded Yes', Waitlist: 'Recorded Maybe', Reject: 'Recorded No' }[d], c.groups.map(g => String(g[d])));
     row(t, 'No decision yet', c.groups.map(g => String(g.undecided)));
     counts.append(t);
+    if (c.unread) counts.append(el('p', 'muted', c.unread + ' applications have no citizenship ACR Helper can read, so are not counted.'));
     box.append(counts);
 
     const stand = card('Where this applicant differs', 's-stand', 'Scores');

@@ -52,3 +52,14 @@ test('a reloaded panel carries on from the saved record instead of replacing it'
   assert.strictEqual(api.files.length, 2);
   assert.strictEqual(JSON.parse(api.files[0].body).log.length, 2);
 });
+
+test('a second note on the same applicant reaches the report', async () => {
+  const api = drive();
+  const k = keeper(api, [entry('a', 1)]);
+  k.note('Early Action', '2026-TEST-0001');
+  await k.save();
+  api.files[1].body = 'stale';
+  k.note('Early Action', '2026-TEST-0001');
+  await k.save();
+  assert.ok(api.files[1].body.includes('TEST note'));
+});

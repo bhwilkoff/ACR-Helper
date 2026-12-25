@@ -53,8 +53,10 @@
       const [tab, id] = key.split('|');
       const d = details.get(key) || { name: '', notes: [] };
       const last = rounds[rounds.length - 1];
-      const decision = last && last.decision;
-      const wasSplit = rounds.some(r => ACR.isSplit(r.votes));
+      // A second look with nothing recorded leaves the earlier decision standing.
+      const recorded = rounds.filter(r => r.decision).pop();
+      const decision = recorded && recorded.decision;
+      const wasSplit = rounds.some(r => r.split || ACR.isSplit(r.votes));
       if (rounds.length) {
         outcome[decision || 'Not recorded']++;
         if (wasSplit) split++;
@@ -62,7 +64,7 @@
       }
       let s = h(2, esc(d.name || id), `border-bottom:2px solid ${GOLD};padding-bottom:2pt;`);
       s += p(esc([id, tab, d.country].filter(Boolean).join('  |  ')), `color:${TEXT2};font-size:10pt;`);
-      s += p(decision ? `Committee decision: ${choice(decision)}, recorded by ${esc(last.recordedBy)}` : 'No decision recorded in this meeting.');
+      s += p(decision ? `Committee decision: ${choice(decision)}, recorded by ${esc(recorded.recordedBy)}` : 'No decision recorded in this meeting.');
       if (d.decisionCell) s += p(`The sheet says: ${esc(d.decisionCell)}`, `color:${TEXT2};font-size:10pt;`);
       rounds.forEach((r, i) => {
         s += h(3, `${rounds.length > 1 ? 'Vote ' + (i + 1) : 'Votes'}, ${clock(r.at)}`);
@@ -70,7 +72,7 @@
           .concat(r.missing.map(v => [esc(v.name) + (v.chair ? ' (chair)' : ''), `<span style="color:${TEXT2};">Did not vote</span>`]));
         if (rows.length) s += table(['Member', 'Vote'], rows);
         else s += p('No one voted.');
-        if (ACR.isSplit(r.votes)) s += p(`<b>Split decision.</b>${r.discussed ? ' The chair recorded that the committee discussed it.' : ''}`);
+        if (r.split || ACR.isSplit(r.votes)) s += p(`<b>Split decision.</b>${r.discussed ? ' The chair recorded that the committee discussed it.' : ''}`);
       });
       const notes = (d.notes || []).filter(n => !ACR.isEmpty(n.value));
       if (notes.length) {

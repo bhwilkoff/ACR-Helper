@@ -32,3 +32,9 @@ test('an applicant who only got a note is in the record', () => {
   assert.ok(html.includes('Test-Ada Applicant'));
   assert.ok(html.includes('0 applicants voted on'));
 });
+
+test('a later look with nothing recorded keeps the decision', () => {
+  const again = { ...log[0], round: 'c', at: at + 180000, decision: null };
+  const text = R.build({ log: log.concat(again), details }).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.ok(text.includes('Waitlist 1, Reject 0, not recorded 0'));
+});
