@@ -758,3 +758,33 @@ window.ACR_MOCK = {
 ]
 }
 };
+
+// More TEST applicants, so the comparisons have something to compare: a
+// Waitlist tab of invented people, and every application as Metabase lists it.
+(function (m) {
+  const head = m.tabs['Early Action'][0];
+  const col = name => head.findIndex(h => h.split('\n')[0] === name);
+  const countries = ['VN', 'VN', 'VN', 'VN', 'VN', 'VN', 'VN', 'IN', 'IN', 'BR', 'BR', 'PH', 'PH', 'TH'];
+  const extra = countries.map((country, k) => {
+    const row = head.map(() => '');
+    const n = 101 + k;
+    const set = (name, v) => { row[col(name)] = v; };
+    set('Unique ID', '2026-TEST-0' + n);
+    set('User ID', '900' + n);
+    set('First Name', 'Test-' + n);
+    set('Last Name', 'Applicant');
+    set('Citizenship Country', country);
+    set('Math Score', (6 + (k % 5) * 0.5).toFixed(1));
+    set('Overall Score', (6.5 + (k % 4) * 0.4).toFixed(1));
+    set('EFC', String(4000 + k * 1500));
+    set('Scholarship/Grant', String(20000 - k * 600));
+    set('App Review Committee recommends admit?', ['Yes', 'Maybe', 'No', ''][k % 4]);
+    return row;
+  });
+  m.tabs.Waitlist = [head].concat(extra);
+  const all = [m.tabs['Early Action'], m.tabs.Waitlist].flatMap(t => t.slice(1))
+    .map(r => [r[col('Unique ID')], r[col('Citizenship Country')]]);
+  countries.concat(countries).forEach((c, k) => all.push(['2026-TEST-' + (2000 + k), c]));
+  m.tabs['Metabase Data'] = [['Application Identification - Identification → Unique ID', 'Primary Citizenship', 'Application Cycle']]
+    .concat(all.map(r => [r[0], r[1], 'TEST Fall 2027']));
+})(window.ACR_MOCK);

@@ -17,19 +17,25 @@
     constructor(status, message, reason) { super(message); this.status = status; this.reason = reason || ''; }
   }
 
-  async function call(url, opts) {
+  // Renews an expired sign-in once, then tries the request again.
+  let renew = null;
+  function setRenew(fn) { renew = fn; }
+
+  async function call(url, opts, again) {
     if (!token) throw new ApiError(401, 'Not signed in');
     let res;
     try {
       res = await fetch(url, Object.assign({
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
         cache: 'no-store',
         referrerPolicy: 'no-referrer',
         signal: AbortSignal.timeout(15000),
-      }, opts || {}));
+      }, opts || {}, {
+        headers: Object.assign({ 'Content-Type': 'application/json' }, opts && opts.headers, { Authorization: 'Bearer ' + token }),
+      }));
     } catch (e) {
       throw new ApiError(0, navigator.onLine === false ? 'You are offline' : 'Could not reach Google');
     }
+    if (res.status === 401 && renew && !again && await renew()) return call(url, opts, true);
     if (!res.ok) {
       let msg = 'Google said ' + res.status;
       let reason = '';
@@ -156,6 +162,50 @@
     return !!(f.capabilities && f.capabilities.canEdit);
   }
 
+  // Files ACR Helper makes in this person's own Drive (the meeting record).
+  // drive.file shows an app only its own files and the ones picked for it.
+  const DRIVE = 'https://www.googleapis.com/drive/v3/files';
+  async function findFiles(key, value) {
+    if (mock) return (mock.files || []).filter(f => f.props[key] === value).map(f => ({ id: f.id, name: f.name, mimeType: f.mimeType, appProperties: f.props }));
+    const q = `appProperties has { key='${key}' and value='${value}' } and trashed=false`;
+    const j = await call(DRIVE + '?q=' + encodeURIComponent(q) + '&fields=files(id,name,mimeType,appProperties,webViewLink)&orderBy=createdTime');
+    return j.files || [];
+  }
+  async function readFile(id) {
+    if (mock) return JSON.parse((mock.files || []).find(f => f.id === id).body);
+    return call(DRIVE + '/' + encodeURIComponent(id) + '?alt=media');
+  }
+  // Creates the file, or replaces its content when `id` is given. An HTML body
+  // with a Google Doc mimeType is turned into a Doc by Drive.
+  async function saveFile({ id, name, mimeType, contentType, body, props }) {
+    if (mock) {
+      const files = mock.files = mock.files || [];
+      let f = files.find(x => x.id === id);
+      if (!f) files.push(f = { id: 'mock-file-' + (files.length + 1), props });
+      Object.assign(f, { name, mimeType: mimeType || contentType, body });
+      return { id: f.id, webViewLink: 'https://docs.google.com/document/d/' + f.id };
+    }
+    const meta = id ? { name } : { name, appProperties: props, mimeType };
+    const edge = 'acr' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const part = (type, text) => `--${edge}\r\nContent-Type: ${type}; charset=UTF-8\r\n\r\n${text}\r\n`;
+    return call('https://www.googleapis.com/upload/drive/v3/files' + (id ? '/' + encodeURIComponent(id) : '') + '?uploadType=multipart&fields=id,webViewLink', {
+      method: id ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': 'multipart/related; boundary=' + edge },
+      body: part('application/json', JSON.stringify(meta)) + part(contentType, body) + `--${edge}--`,
+    });
+  }
+
+  // The sign-in helper (worker/): a code for a token, and a renewal.
+  async function auth(path, body) {
+    let res;
+    try {
+      res = await fetch(ACR_CONFIG.authUrl + path, { method: 'POST', body: JSON.stringify(body), cache: 'no-store', referrerPolicy: 'strict-origin', signal: AbortSignal.timeout(15000) });
+    } catch (e) { throw new ApiError(0, 'Could not reach the sign-in helper'); }
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new ApiError(res.status, 'Sign-in was refused (' + (j.error || res.status) + ')', j.error);
+    return j;
+  }
+
   async function getCell(id, tab, rowIndex, colIndex) {
     const a1 = ACR.quoteTab(tab) + '!' + ACR.columnLetter(colIndex) + (rowIndex + 1);
     const v = await getValues(id, a1);
@@ -168,5 +218,5 @@
     mock.tabs[tab][rowIndex][colIndex] = value;
   }
 
-  window.API = { mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getHeads, getCell, canEdit, writeCell, getNote, getUserInfo, getAcrKey, createAcrKey, ApiError };
+  window.API = { setRenew, auth, findFiles, readFile, saveFile, mockSet, useMock, mockUnlock, shareWith, setToken, getToken, clear, getSpreadsheet, getValues, getHeads, getCell, canEdit, writeCell, getNote, getUserInfo, getAcrKey, createAcrKey, ApiError };
 })();

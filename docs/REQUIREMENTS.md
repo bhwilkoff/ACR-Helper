@@ -18,8 +18,9 @@ one applicant at a time, whether to recommend **Admit**, **Waitlist**, or
 - lets the chair **record the committee's decision** in the sheet and
   move everyone to the next applicant.
 
-People decide; the add-on gathers. It never ranks, scores, summarizes,
-or suggests a decision.
+People decide; the add-on gathers. It never ranks, scores, or suggests a
+decision. It counts and averages for comparison (section 4.7), each figure
+with how many it covers.
 
 ## 2. Sources
 
@@ -144,9 +145,15 @@ applicant data somewhere new. The links open in a new browser tab.
   "majority says", no highlighted winner.
 - R19. The chair can **Vote again** (clears all votes for this
   applicant) after discussion.
-- R20. Votes are **never stored**: not in the sheet, not in a database,
-  not in browser storage, not in a log. They exist only in the memory
-  of the panels in the call and vanish when the applicant changes.
+- R20. Revealed votes are kept in one place: the meeting record in the
+  chair's own Drive (R30; decision 021, which replaced "never stored" on
+  December 25, 2026). Never in the sheet, a database, browser storage, or a
+  log. Unrevealed votes are never kept.
+- R20a. Every reveal names how the chair voted and everyone present who did
+  not vote, on the panel and the stage, before and after the decision.
+- R20b. A split vote (no choice with more than half of the votes cast) must
+  be voted again, or marked as discussed by the chair, before a decision can
+  be recorded (decision 022).
 
 ### 4.5 Recording the decision
 
@@ -199,13 +206,32 @@ applicant data somewhere new. The links open in a new browser tab.
 - R26. `?diag=1` shows diagnostics on the panel and stage (token expiry,
   channel state, last message time). Never applicant data.
 
+### 4.7 Comparisons (Ben, December 25, 2026; decision 023)
+
+- R27. **Compare** on the main stage, per person, shows for the applicant's
+  country and region: applications in the same cycle (`Metabase Data`),
+  applicants on the committee's tabs with their Yes, Maybe, No, and
+  undecided, and others' average EFC, Scholarship/Grant, Loan, and WS.
+- R28. "Where this applicant differs" lists a score or EFC above or below
+  nine in ten of at least five others, with the counts and their median.
+- R29. The applicant's own record shows first; the comparisons never do.
+
+### 4.8 Meeting record (decision 021)
+
+- R30. The chair's panel saves every revealed round, decision, and note to a
+  data file and a Google Doc in the chair's own Drive as the meeting goes.
+- R31. **Generate report** refreshes the Doc with the sheet's current notes
+  and links to it. Nothing is emailed.
+- R32. The record survives a reloaded panel and a change of chair.
+
 ## 5. Privacy and confidentiality requirements
 
 These are hard requirements; a build that breaks one does not ship.
 
 - P1. **Applicant data never leaves Google except to the person reading
   it.** It is read from the Sheets API into the browser's memory and
-  drawn on screen. No copy in localStorage, IndexedDB, cookies, the URL,
+  drawn on screen; the one copy is the chair's meeting record in the chair's
+  own Drive (decision 021). No copy in localStorage, IndexedDB, cookies, the URL,
   `startActivity` data, logs, analytics, or any third party.
 - P2. **No analytics, no trackers, no fonts or scripts** from anywhere
   but Google's own sign-in and Meet SDKs and the pinned realtime client
@@ -246,7 +272,9 @@ These are hard requirements; a build that breaks one does not ship.
   show applicants to people the sheet does not admit (measured in Meet,
   November 19, 2026).
 - P11. Nothing is cached after the call. Closing the panel drops tokens,
-  rows, keys, and votes.
+  rows, keys, and votes; the meeting record stays in the chair's Drive.
+- P13. The sign-in helper (decision 024) sees one-time codes and sealed
+  renewal keys only, never sheet data, and stores and logs nothing.
 
 ## 6. Non-functional
 
@@ -271,7 +299,9 @@ Each person's browser (inside Meet)
   panel  <--AES-GCM ciphertext-->  Supabase Realtime broadcast  <-->  other panels
 ```
 
-Nothing else. No server of our own, no database.
+Also: the chair's panel writes the meeting record to the chair's own Drive,
+and the sign-in helper (`worker/`, decision 024) renews sign-ins. No
+database, and no server that sees sheet data.
 
 ## 8. Milestones
 

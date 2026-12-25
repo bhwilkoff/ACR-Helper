@@ -62,13 +62,16 @@ once for this). Minerva's name and logo stay out of the listing.
 > What it does:
 > • Shows one applicant from the committee's spreadsheet on Meet's main stage for everyone in the call, with links to the pages a reviewer needs.
 > • Lets each member vote privately. Votes stay hidden until the chair reveals them, so each person's own judgment reaches the room first.
+> • Calls a split vote split, so the committee talks it through before deciding or votes again.
+> • Puts the applicant beside others from the same country and region: how many applied, how many were recorded Yes, and financial aid averages.
 > • Writes the committee's decision into the applicant's row, with a note naming who recorded it and when.
+> • Gives the chair a meeting report, with every vote and note, in the chair's own Google Drive™.
 >
 > Who can use it: only people whose own Google account can open the committee's spreadsheet. ACR Helper checks this with Google every time it opens and keeps no list of its own.
 >
-> What it never does: it never copies the spreadsheet anywhere, never stores votes, and never ranks, scores, or recommends a decision. People decide.
+> What it never does: it never sends the spreadsheet or the votes to a server of its own, and never ranks, scores, or recommends a decision. People decide.
 >
-> Google Meet and Google Sheets are trademarks of Google LLC.
+> Google Meet, Google Sheets, and Google Drive are trademarks of Google LLC.
 
 **Category:** Productivity (no admissions category; "Teacher and Admin Tools" is also possible).
 

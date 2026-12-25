@@ -15,5 +15,8 @@ window.ACR_CONFIG = {
   supabaseUrl: 'https://gjnbqfcqaxfgnjodvxlr.supabase.co',
   supabaseKey: 'sb_publishable_dxhZMl5AcKpY7R4RpPeHmg_Aozw6TNO',
   scopes: 'https://www.googleapis.com/auth/drive.file openid email profile',
-  version: '0.14.1',
+  // The sign-in helper (worker/, decision 024), which keeps a sign-in alive
+  // through a long meeting. Empty: Google's one-hour sign-in only.
+  authUrl: '',
+  version: '0.15.0',
 };

@@ -350,3 +350,74 @@ From a design audit of the panel, stage, and pages opened outside Meet.
 A note from the panel is written to the cell as one line with one writer. The
 panel shows at most six open requests for access at a time, each with a
 well-formed address and a short, plain name.
+
+---
+
+## 021: A meeting record, in the chair's own Drive (2026-12-25)
+
+Every revealed round of votes (names, choices, who did not vote, how the
+chair voted), the decision, and the notes are kept in the chair's own Google
+Drive as a data file and a Google Doc, saved after each reveal, decision,
+and note. **Generate report** refreshes and opens the Doc. Nothing is
+emailed. This replaces decision 004's "votes are never stored" and
+requirement R20.
+
+**Why:** Ben asked to "Record votes for an audit/record" with "a full report
+at the end of the session". Offered a tab in the sheet (readable by everyone
+with sheet access) or memory only, he chose the chair's Drive. Offered
+automatic email (a new sensitive Gmail scope and a Google review) he chose
+"Drive only, no email".
+
+**How to apply:** votes go nowhere else: not the sheet, the relay's storage,
+browser storage, or logs. Every panel keeps the record in memory from what
+the chair broadcasts, so it survives a change of chair; only the chair's
+saves it. A reloaded chair panel finds the files again by `appProperties`
+(one meeting = sheet, call, and day) and merges before it saves. The product
+name, not Minerva's, heads the report (decision 012).
+
+## 022: A split vote is talked through (2026-12-25)
+
+A vote is split when no choice has more than half of the votes cast;
+"Discuss" is a choice of its own. The chair then presses **Vote again** or
+**Decide after discussion** before anything can be recorded.
+
+**Why:** Ben: "If there is really a 'split decision' on votes, it should
+require further discussion and potentially a re-vote." He chose "No
+majority" over "Admit and Reject both" and "Anything not unanimous".
+
+**How to apply:** `ACR.isSplit`. Every round stays in the record, and a
+decision made without a re-vote says the committee discussed it.
+
+## 023: Comparisons one press away, as counts and averages (2026-12-25)
+
+**Compare** on each person's own stage shows applications (from `Metabase
+Data`, same cycle), committee-tab applicants and their Yes, Maybe, and No,
+aid averages (EFC, Scholarship/Grant, Loan, WS) for the same country and UN
+region, and where the applicant's scores or EFC are above or below nine in
+ten of at least five others. The applicant's own record always shows first.
+
+**Why:** Ben asked for "summary/comparison information". Country counts seen
+early can steer votes like a quota, so he chose "One press away" over always
+visible and after the reveal.
+
+**How to apply:** each figure says how many it covers; no percentages, no
+score, no suggestion, no ranking. An applicant counts once however many tabs
+they are on, and a Yes on any tab counts as Yes. Each panel works it out from
+its own reading of the sheet; nothing is saved.
+
+## 024: A sign-in helper keeps a meeting signed in (2026-12-25)
+
+A Cloudflare Worker (`worker/`) holds the OAuth client secret, swaps Google's
+one-time code (with PKCE) for tokens, and renews them. The refresh token goes
+back to the panel sealed with a key only the Worker has, stays in memory, and
+is refused after 12 hours. The Worker stores and logs nothing. This revises
+decision 011's "no server"; no server keeps a Google token.
+
+**Why:** Ben asked to be rid of the mid-meeting sign-in warning and chose the
+free helper over a Google window that flashes near the hour.
+
+**How to apply:** `ACR_CONFIG.authUrl` empty means the old one-hour sign-in.
+Google hands out a renewal key only on a consent screen, so sign-in asks with
+`prompt=consent`. Google's one-window button (`initCodeClient`) cannot ask
+that, which is why the window returns to `addon/signin/callback/`, a redirect
+URI registered on the OAuth client. The warning stays as the last resort.

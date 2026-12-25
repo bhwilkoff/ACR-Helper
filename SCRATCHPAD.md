@@ -1,5 +1,18 @@
 # Scratchpad
 
+## 2026-12-25: Regular Decision prep (v0.15.0)
+
+Found: Ben asked for a vote record and report, the chair's vote and
+non-voters shown, comparisons, no mid-meeting sign-in warning, and re-votes
+on splits, before reviews start the first week of January.
+Done: decisions 021-023 built and shipped. Sign-in helper (024) built; Worker
+`acr-auth` deployed with `SESSION_SECRET`; redirect URI added to the web
+OAuth client.
+Left: the Worker has no `GOOGLE_CLIENT_SECRET`, so `ACR_CONFIG.authUrl` is
+empty and the old sign-in runs. To finish: add a client secret, set it with
+`wrangler secret put GOOGLE_CLIENT_SECRET`, set `authUrl`. Nothing here has
+been checked in a real Meet call yet.
+
 ## Current state
 
 - **Status (2026-12-09)**: ACR Helper is public on the Google Workspace
