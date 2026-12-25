@@ -1,0 +1,15 @@
+# The sign-in helper (decision 024). It holds the OAuth client secret and
+# stores nothing. Secrets, set with tools/secrets.sh: GOOGLE_CLIENT_SECRET,
+# SESSION_SECRET.
+name = "acr-auth"
+main = "src/index.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+CLIENT_ID = "29360684398-1g2skem2bt2m6kq7ufc6o3iubc2b74fl.apps.googleusercontent.com"
+ORIGIN = "https://acr.humanshaped.org"
+REDIRECT_URI = "https://acr.humanshaped.org/addon/signin/callback/"
+
+# Nothing is logged: requests carry one-time codes and sealed renewal keys.
+[observability]
+enabled = false

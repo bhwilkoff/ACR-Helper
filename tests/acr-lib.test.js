@@ -151,3 +151,13 @@ test('the decision in the sheet is said in the committee\u2019s words', () => {
   assert.strictEqual(ACR.sheetStatus({ decisionCell: 'No', decision: 'Reject' }), 'Decided: Reject');
   assert.strictEqual(ACR.sheetStatus({ decisionCell: 'Hold', decision: null }), 'In the sheet: Hold');
 });
+
+test('split means no choice has more than half of the votes cast', () => {
+  const v = (...c) => c.map(choice => ({ choice }));
+  assert.strictEqual(ACR.isSplit(v('Admit', 'Reject')), true);
+  assert.strictEqual(ACR.isSplit(v('Admit', 'Admit', 'Reject', 'Waitlist')), true);
+  assert.strictEqual(ACR.isSplit(v('Discuss', 'Admit', 'Waitlist')), true);
+  assert.strictEqual(ACR.isSplit(v('Admit', 'Admit', 'Reject')), false);
+  assert.strictEqual(ACR.isSplit(v('Admit')), false);
+  assert.strictEqual(ACR.isSplit([]), false);
+});

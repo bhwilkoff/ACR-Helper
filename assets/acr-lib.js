@@ -237,6 +237,13 @@
     return t;
   }
 
+  // Split (Ben, 2026-12-25): no choice has more than half of the votes cast.
+  // "Discuss" counts as a choice of its own.
+  function isSplit(votes) {
+    if (!votes || !votes.length) return false;
+    return Math.max(...Object.values(tally(votes))) * 2 <= votes.length;
+  }
+
   function columnLetter(i) {
     let s = '';
     i += 1;
@@ -283,10 +290,10 @@
 
   const lib = {
     refusalKind, sheetFor, retrying, parseTab, nextUndecidedWrapping, mayShare, noteLine, hasNote, rowIndexOf,
-    STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, DECISIONS, VOTES, countryLabel, appendNote, parseNotes,
+    STAGE_GROUPS, ID_COLUMN, PK_COLUMN, DECISION_COLUMN, NOTES_COLUMN, COUNTRY_COLUMN, DECISIONS, VOTES, countryLabel, appendNote, parseNotes,
     isEmpty, headerKey, headerLabel, findHeaderRow, columnIndex, buildApplicant, buildLinks,
     decisionToCell, cellToDecision, decisionNote, nextUndecided, applicantRows, tally,
-    columnLetter, quoteTab, reviewableTabs, sheetStatus,
+    columnLetter, quoteTab, reviewableTabs, sheetStatus, isSplit, MONTHS,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
   else root.ACR = lib;

@@ -57,6 +57,10 @@
       this.present = new Map();
       this.queue = Promise.resolve();
       this.lastError = null;
+      // The meeting record: one entry per round of votes that was revealed.
+      // Every panel keeps it from what the chair broadcasts, so it survives a
+      // change of chair (Ben, 2026-12-25: record votes for audit).
+      this.log = new Map();
       transport.subscribe(text => { this.queue = this.queue.then(() => this._receive(text)).catch(e => { this.lastError = e.message; }); });
     }
 
@@ -64,8 +68,29 @@
       this.transport.send(await C.seal(this.groupKey, msg, this.channel), ttlMs);
     }
 
+    _note() {
+      const st = this.st;
+      if (!st || !st.revealed) return;
+      // Who chaired and who recorded stay as they were, whoever chairs later.
+      const was = this.log.get(st.round) || {};
+      const decision = st.recorded || null;
+      this.log.set(st.round, {
+        round: st.round, at: st.revealedAt, tab: st.tab, id: st.id || null, chair: was.chair || st.chair.name,
+        votes: st.revealed, missing: st.missing || [], discussed: !!st.discussed, decision,
+        recordedBy: decision ? (was.decision === decision ? was.recordedBy : st.chair.name) : null,
+      });
+    }
+
+    merge(entries) {
+      for (const e of entries || []) if (e && e.round && !this.log.has(e.round)) this.log.set(e.round, e);
+    }
+
+    // Oldest first.
+    record() { return Array.from(this.log.values()).sort((a, b) => a.at - b.at); }
+
     // Tells the panel only when something it draws has changed.
     _emit() {
+      this._note();
       const v = this.view();
       const text = JSON.stringify(v);
       if (text === this.shown) return;
@@ -243,6 +268,7 @@
         chair: this.me, chairPub: this.chairKeys.publicJwk,
         tab: applicant.tab, sheetRow: applicant.sheetRow, id: applicant.id || null, n: applicant.n, total: applicant.total,
         voters: [], votedBy: [], present: 1, revealed: null, recorded: null,
+        revealedAt: 0, missing: [], discussed: false, again: false,
         rowRev: 0, people: [],
       };
       this._clearVote();
@@ -253,18 +279,28 @@
     async goTo(applicant) {
       this._chairOnly();
       Object.assign(this.st, { tab: applicant.tab, sheetRow: applicant.sheetRow, id: applicant.id || null, n: applicant.n, total: applicant.total });
+      this.st.again = false;
       await this._newRound();
     }
 
     async voteAgain() {
       this._chairOnly();
+      this.st.again = true;
       await this._newRound();
+    }
+
+    // The committee talked through a split vote and will decide without another.
+    async discussed() {
+      this._chairOnly();
+      if (!this.st.revealed) return;
+      this.st.discussed = true;
+      await this._broadcast();
     }
 
     async _newRound() {
       this.sealed.clear();
       this._clearVote();
-      Object.assign(this.st, { round: C.randomId(), revealed: null, recorded: null, notVoted: 0 });
+      Object.assign(this.st, { round: C.randomId(), revealed: null, recorded: null, revealedAt: 0, missing: [], discussed: false });
       await this._broadcast();
     }
 
@@ -272,16 +308,32 @@
       this._chairOnly();
       const st = this.st;
       const out = [];
-      for (const v of this.sealed.values()) {
+      const opened_ = new Set();
+      for (const [email, v] of this.sealed) {
         try {
           const opened = await C.openVote(this.chairKeys.privateKey, v.sealed, st.sid + '|' + st.round);
-          if (opened.round === st.round && CHOICES.includes(opened.choice)) out.push({ name: v.name, choice: opened.choice });
+          if (opened.round === st.round && CHOICES.includes(opened.choice)) {
+            const vote = { name: v.name, choice: opened.choice };
+            if (email === st.chair.email) vote.chair = true;
+            out.push(vote);
+            opened_.add(email);
+          }
         } catch (_) { /* a vote that does not open is left out */ }
       }
       out.sort((a, b) => a.name.localeCompare(b.name));
+      // Named now, so someone who joins later is not listed as missing.
+      const t = this.now();
+      const missing = [];
+      const add = (email, name) => {
+        if (opened_.has(email) || missing.some(m => m.email === email)) return;
+        missing.push(email === st.chair.email ? { name, email, chair: true } : { name, email });
+      };
+      for (const [email, v] of this.sealed) add(email, v.name);
+      for (const [email, p] of this.present) if (t - p.at < PRESENT_MS) add(email, p.name);
+      missing.sort((a, b) => a.name.localeCompare(b.name));
       st.revealed = out;
-      // Counted now, so someone who joins later is not listed as missing.
-      st.notVoted = Math.max(this._presentCount(), this.sealed.size) - out.length;
+      st.missing = missing.map(m => (m.chair ? { name: m.name, chair: true } : { name: m.name }));
+      st.revealedAt = t;
       await this._broadcast();
     }
 
@@ -427,7 +479,7 @@
       this.st = next;
       this.chairHeardAt = this.now();
       this._emit();
-      await this._send({ t: 'handoff', sid: next.sid, to: next.chair.email, st: next, votes }, this.handoffWaitMs);
+      await this._send({ t: 'handoff', sid: next.sid, to: next.chair.email, st: next, votes, log: this.record() }, this.handoffWaitMs);
     }
 
     _endHandOver() {
@@ -462,6 +514,7 @@
       for (const p of m.st.people || []) if (p && p.email) this.present.set(p.email, { name: String(p.name || p.email), at: t });
       this._seenSelf();
       this.st = m.st;
+      this.merge(m.log);
       await this._broadcast();
       await this._resendVote();
     }
@@ -478,7 +531,8 @@
         chairGone: this.chairGone(), myVoteIn: this._voteIn(),
         round: st.round, voters: st.voters.slice(), present: st.present,
         revealed: st.revealed ? st.revealed.slice() : null, recorded: st.recorded, myVote: this.myVote,
-        notVoted: st.revealed ? st.notVoted || 0 : 0,
+        missing: st.revealed ? (st.missing || []).slice() : [],
+        discussed: !!st.discussed, again: !!st.again,
         rowRev: st.rowRev || 0, people: (st.people || []).slice(),
         offer: this.offer, offerError: this.offerError,
       };

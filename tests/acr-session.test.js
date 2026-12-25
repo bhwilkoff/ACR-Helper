@@ -92,7 +92,7 @@ test('votes stay hidden until reveal; the wire carries no names or choices', asy
   await chair.reveal();
   await drain(people);
   assert.deepStrictEqual(m2.view().revealed, [
-    { name: 'Test Chair', choice: 'Waitlist' },
+    { name: 'Test Chair', choice: 'Waitlist', chair: true },
     { name: 'Test Member 1', choice: 'Admit' },
     { name: 'Test Member 2', choice: 'Reject' },
   ]);
@@ -206,7 +206,7 @@ test('the chair hands the chair to a member: votes carry over sealed, and the ne
   await m1.vote('Waitlist'); await drain(people);
   await m1.reveal(); await drain(people);
   assert.deepStrictEqual(chair.view().revealed, [
-    { name: 'Test Chair', choice: 'Admit' }, { name: 'Test Member 1', choice: 'Waitlist' }, { name: 'Test Member 2', choice: 'Reject' }]);
+    { name: 'Test Chair', choice: 'Admit' }, { name: 'Test Member 1', choice: 'Waitlist', chair: true }, { name: 'Test Member 2', choice: 'Reject' }]);
   await m1.recorded('Waitlist'); await drain(people);
   assert.strictEqual(m2.view().recorded, 'Waitlist');
   await m1.goTo({ tab: APP.tab, sheetRow: 5, n: 5, total: 12 }); await drain(people);
@@ -428,7 +428,7 @@ test('a vote the old chair never got is counted when its sender becomes the chai
   await old.handOver({ email: 't1@example.invalid', name: 'Test Member 1' }); await drain(people);
   assert.strictEqual(m1.view().myVoteIn, true);
   await m1.reveal(); await drain(people);
-  assert.deepStrictEqual(old.view().revealed, [{ name: 'Test Member 1', choice: 'Admit' }]);
+  assert.deepStrictEqual(old.view().revealed, [{ name: 'Test Member 1', choice: 'Admit', chair: true }]);
 });
 
 test('a note pressed twice while it is being sent is answered both times', async () => {
@@ -473,14 +473,51 @@ test('a record that lands after the chair or the applicant changed marks nobody'
   assert.strictEqual(m1.view().recorded, null);
 });
 
-test('the reveal says how many present did not vote, and a later joiner is not counted', async () => {
+test('the reveal names who did not vote, the chair among them, and not a later joiner', async () => {
   const { people } = await room(3);
   const [chair, m1] = people;
   await chair.start({ tab: 'Early Action', sheetRow: 2, id: '2026-TEST-0001', n: 1, total: 3 }); await drain(people);
+  await m1.join(); await people[2].join(); await drain(people);
   await m1.vote('Admit'); await drain(people);
   await chair.reveal(); await drain(people);
-  assert.strictEqual(m1.view().notVoted, 2);
+  const expected = [{ name: 'Test Chair', chair: true }, { name: 'Test Member 2' }];
+  assert.deepStrictEqual(m1.view().missing, expected);
   chair._seen({ name: 'Late Member', email: 'late@example.invalid' });
   await chair._broadcast(); await drain(people);
-  assert.strictEqual(m1.view().notVoted, 2);
+  assert.deepStrictEqual(m1.view().missing, expected);
+});
+
+test('every round is kept in the record, on every panel, through a change of chair', async () => {
+  const { people } = await room(3);
+  const [chair, m1, m2] = people;
+  await chair.start(APP); await m1.join(); await m2.join(); await drain(people);
+  await chair.vote('Admit'); await m1.vote('Reject'); await drain(people);
+  await chair.reveal(); await drain(people);
+  await chair.voteAgain(); await drain(people);
+  assert.strictEqual(m2.view().again, true);
+  await chair.vote('Admit'); await m1.vote('Admit'); await m2.vote('Admit'); await drain(people);
+  await chair.reveal(); await drain(people);
+  await chair.recorded('Admit'); await drain(people);
+  await chair.handOver({ email: m2.me.email, name: m2.me.name }); await drain(people);
+  await m2.goTo({ ...APP, id: '2026-TEST-0005', n: 5 }); await drain(people);
+  assert.strictEqual(m2.view().again, false);
+  const log = m2.record();
+  assert.strictEqual(log.length, 2);
+  assert.deepStrictEqual(log.map(e => [e.id, e.votes.length, e.decision, e.chair]), [
+    [APP.id, 2, null, 'Test Chair'], [APP.id, 3, 'Admit', 'Test Chair']]);
+  assert.deepStrictEqual(log[0].missing, [{ name: 'Test Member 2' }]);
+});
+
+test('the chair marks a split vote as discussed and every panel hears it', async () => {
+  const { people } = await room(2);
+  const [chair, m1] = people;
+  await chair.start(APP); await m1.join(); await drain(people);
+  await chair.vote('Admit'); await m1.vote('Reject'); await drain(people);
+  await chair.reveal(); await drain(people);
+  assert.strictEqual(m1.view().discussed, false);
+  await chair.discussed(); await drain(people);
+  assert.strictEqual(m1.view().discussed, true);
+  assert.strictEqual(m1.record()[0].discussed, true);
+  await chair.voteAgain(); await drain(people);
+  assert.strictEqual(m1.view().discussed, false);
 });

@@ -32,8 +32,11 @@
     if (!vs.revealed) return vs.voters.length + ' of ' + vs.total + ' have voted';
     const t = ACR.tally(vs.revealed);
     const counts = ACR.VOTES.filter(c => t[c]).map(c => c + ' ' + t[c]).join(', ');
-    return 'Votes revealed: ' + (counts || 'no votes') + (vs.notVoted ? '. Not voted: ' + vs.notVoted : '');
+    const missing = (vs.missing || []).map(named).join(', ');
+    return 'Votes revealed: ' + (counts || 'no votes') + (missing ? '. Did not vote: ' + missing : '') + (vs.split ? '. Split decision.' : '');
   }
+
+  const named = r => r.name + (r.chair ? ' (chair)' : '');
 
   function msg(text) {
     root.replaceChildren(el('div', 'stage-msg', text));
@@ -43,13 +46,16 @@
   // region that changed is redrawn, so a vote never moves what someone is reading.
   let drawn = null;
   let wide = false;
+  // Each person's own choice, on their own stage.
+  let comparing = false;
 
   function renderApplicant(v) {
     const a = v.applicant;
     const key = JSON.stringify([a, v.tab, v.position]);
     if (!drawn || drawn.key !== key || !drawn.view.isConnected) {
       const same = drawn && drawn.id === a.id && drawn.view.isConnected;
-      if (!same) wide = false;
+      // A new applicant opens on their own record.
+      if (!same) { wide = false; comparing = false; }
       const scrolled = same ? Array.from(drawn.view.querySelectorAll('.pane'), p => [p.dataset.pane, p.scrollTop]) : [];
       const bodyTop = same ? drawn.view.querySelector('.s-body').scrollTop : 0;
       const view = el('div', 'stage-view');
@@ -64,6 +70,7 @@
         if (p) p.scrollTop = top;
       }
     }
+    drawCompare(v);
     drawn.foot.replaceChildren(...stageFoot(v));
     drawn.foot.hidden = !drawn.foot.childElementCount;
     markMore();
@@ -86,6 +93,10 @@
       link.referrerPolicy = 'no-referrer';
       links.append(link);
     }
+    const toggle = el('button', 's-link s-compare-btn');
+    toggle.type = 'button';
+    toggle.addEventListener('click', () => { comparing = !comparing; drawCompare(lastView); markMore(); });
+    links.prepend(toggle);
     head.append(who, links);
     return head;
   }
@@ -95,6 +106,77 @@
   // A rule after each family of scores, and weight on the sheet's own averages.
   const ENDS_FAMILY = ['average on first 4 challenges', 'expression score', 'average accomplishment score'];
   const SUMMARY = ['average on first 4 challenges', 'average accomplishment score', 'overall score'];
+
+  // The comparisons take the applicant's place until pressed again.
+  function drawCompare(v) {
+    const view = drawn && drawn.view;
+    if (!view) return;
+    const toggle = view.querySelector('.s-compare-btn');
+    toggle.replaceChildren(ACR_ICON(comparing ? 'Profile' : 'Scores'), el('span', null, comparing ? 'Applicant' : 'Compare'));
+    toggle.setAttribute('aria-pressed', String(comparing));
+    view.querySelector('.s-body').hidden = comparing;
+    let box = view.querySelector('.s-compare');
+    if (!comparing) { if (box) box.remove(); return; }
+    const text = JSON.stringify(v.compare || null);
+    if (box && box.dataset.text === text) return;
+    const top = box ? box.scrollTop : 0;
+    const next = compareView(v);
+    next.dataset.text = text;
+    if (box) box.replaceWith(next); else view.querySelector('.s-body').before(next);
+    next.scrollTop = top;
+  }
+
+  function compareView(v) {
+    const box = pane(el('div', 's-compare'), 'Comparisons');
+    const c = v.compare;
+    if (!c || c.none) { box.append(el('p', 'muted', c ? c.none : '')); return box; }
+    const table = (cls, head) => {
+      const t = el('table', cls);
+      const tr = el('tr');
+      head.forEach(h => { const th = el('th', null, h); th.scope = 'col'; tr.append(th); });
+      t.append(tr);
+      return t;
+    };
+    const row = (t, label, cells) => {
+      const tr = el('tr');
+      const th = el('th', null, label); th.scope = 'row';
+      tr.append(th, ...cells.map(x => el('td', null, x)));
+      t.append(tr);
+    };
+
+    const counts = card('Applications', 's-counts', 'Profile');
+    const t = table('s-table', [''].concat(c.groups.map(g => g.name)));
+    if (!c.noPool) row(t, c.cycle ? 'Applications, ' + c.cycle : 'Applications', c.groups.map(g => String(g.applications)));
+    row(t, 'On the committee\u2019s tabs', c.groups.map(g => String(g.reviewed)));
+    for (const d of ['Admit', 'Waitlist', 'Reject']) row(t, { Admit: 'Recorded Yes', Waitlist: 'Recorded Maybe', Reject: 'Recorded No' }[d], c.groups.map(g => String(g[d])));
+    row(t, 'No decision yet', c.groups.map(g => String(g.undecided)));
+    counts.append(t);
+    box.append(counts);
+
+    const stand = card('Where this applicant differs', 's-stand', 'Scores');
+    if (c.standouts.length) {
+      const ul = el('ul');
+      for (const s of c.standouts) {
+        const li = el('li');
+        li.append(el('strong', null, s.label + ' ' + s.value),
+          el('span', null, s.way + ' than ' + s.count + ' of ' + s.of + ' others from ' + s.place + ' (median ' + s.median + ')'));
+        ul.append(li);
+      }
+      stand.append(ul);
+    } else {
+      stand.append(el('p', 'muted', c.few ? 'Too few others from this country or region to compare.' : 'No score or EFC is above or below nine in ten of the others.'));
+    }
+    box.append(stand);
+
+    if (c.aid.length) {
+      const aid = card('Financial aid averages', 's-money', 'Financial aid');
+      const m = table('s-table', ['', 'This applicant'].concat(c.groups.map(g => 'Others, ' + g.name)));
+      for (const a of c.aid) row(m, a.label, [a.self || '\u2014'].concat(a.averages.map(x => x ? x.average + ' (of ' + x.n + ')' : '\u2014')));
+      aid.append(m);
+      box.append(aid);
+    }
+    return box;
+  }
 
   // A region that scrolls on its own, by wheel or keyboard.
   function pane(box, name) {
@@ -106,10 +188,10 @@
     return box;
   }
 
-  function card(title, cls) {
+  function card(title, cls, iconName) {
     const box = el('section', 's-card ' + (cls || ''));
     const h = el('h2');
-    h.append(ACR_ICON(title), el('span', null, title));
+    h.append(ACR_ICON(iconName || title), el('span', null, title));
     box.append(h);
     return box;
   }
@@ -186,7 +268,7 @@
     const vs = v.votes;
     if (vs && !vs.revealed) {
       const row = el('div', 's-voting');
-      row.append(el('strong', null, vs.voters.length + ' of ' + vs.total + ' have voted'));
+      row.append(el('strong', null, (vs.again ? 'Voting again: ' : '') + vs.voters.length + ' of ' + vs.total + ' have voted'));
       for (const n of vs.voters) row.append(el('span', 's-chip', n));
       out.push(row);
     }
@@ -198,12 +280,20 @@
         const top = el('p', 's-count-top');
         top.append(ACR_ICON(c), el('span', null, c), el('strong', null, String(t[c])));
         box.append(top);
-        const names = vs.revealed.filter(r => r.choice === c).map(r => r.name);
+        const names = vs.revealed.filter(r => r.choice === c).map(named);
         if (names.length) box.append(el('p', 's-names', names.join(', ')));
         row.append(box);
       }
       out.push(row);
-      if (vs.notVoted) out.push(el('div', 's-missing', 'Not voted: ' + vs.notVoted));
+      const side = el('div', 's-side');
+      if (vs.split && !v.recorded) side.append(el('p', 's-split', vs.discussed ? 'Split decision, discussed' : 'Split decision: discuss'));
+      const chair = vs.revealed.find(r => r.chair);
+      const who = el('p', 's-chair');
+      who.append(ACR_ICON('chair'), el('span', null, 'Chair: ' + (chair ? chair.choice : 'did not vote')));
+      side.append(who);
+      const missing = (vs.missing || []).map(named);
+      if (missing.length) side.append(el('p', 's-missing', 'Did not vote: ' + missing.join(', ')));
+      out.push(side);
     }
     if (v.recorded) {
       const done = el('div', 's-recorded v-' + v.recorded);
@@ -271,6 +361,14 @@
   document.head.append(s);
 
   function harnessMock() {
+    // ?compare=1 opens the comparisons; only the harness works them out here.
+    if (params.get('compare') === '1') {
+      const cs = document.createElement('script');
+      cs.src = '../../assets/acr-compare.js?v=' + ACR_CONFIG.version;
+      cs.onload = () => { params.set('compare', 'ready'); harnessMock(); };
+      document.head.append(cs);
+      return;
+    }
     const sc = document.createElement('script');
     sc.src = '../../assets/mock.js?v=' + ACR_CONFIG.version;
     sc.onload = () => {
@@ -285,7 +383,13 @@
       if (state === 'hidden') v.votes = { total: 5, voters: names.slice(0, 3) };
       if (state === 'revealed' || state === 'recorded') v.votes = { total: 5, voters: names, revealed: names.map((n, k) => ({ name: n, choice: choices[k] })) };
       if (state === 'recorded') v.recorded = 'Admit';
+      const open = params.get('compare') === 'ready';
+      if (open) {
+        const tabs = ['Early Action', 'Waitlist'].map(t => ACR.parseTab(ACR_MOCK.tabs[t]));
+        v.compare = ACRCompare.compare(a.id, ACRCompare.parsePool(ACR_MOCK.tabs['Metabase Data']), ACRCompare.parseReviewed(tabs));
+      }
       render(v);
+      if (open) root.querySelector('.s-compare-btn').click();
     };
     document.head.append(sc);
   }

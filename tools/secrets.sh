@@ -10,6 +10,8 @@
 #   tools/secrets.sh gen SESSION_SECRET           a new random Worker secret
 #   tools/secrets.sh put-file NAME FILE           a downloaded key into the Worker, then the file is deleted
 #                                                 (NAME: APPLE_PRIVATE_KEY; extend FILE_NAMES for your own)
+#   tools/secrets.sh put-google-secret FILE       the OAuth client secret from its downloaded JSON into the
+#                                                 Worker, then the file is deleted
 #   tools/secrets.sh keychain-import-asc [P8] [ISSUER_ID] [--delete]
 #                                                 the ASC API key into the Keychain (<name>:ASC_KEY_P8 as
 #                                                 base64, <name>:ASC_KEY_ID from the file name,
@@ -83,6 +85,16 @@ case "$recipe" in
     echo "$1: set on the Worker from the file, and the file is deleted"
     ;;
 
+  put-google-secret)
+    # The client secret out of the OAuth client's downloaded JSON into the Worker.
+    [ $# -eq 1 ] || die "put-google-secret takes the downloaded client_secret_*.json"
+    [ -f "$1" ] && [ ! -L "$1" ] || die "not a regular file: $1"
+    python3 -I -c 'import json,sys; sys.stdout.write(json.load(open(sys.argv[1]))["web"]["client_secret"])' "$1" \
+      | wrangler secret put GOOGLE_CLIENT_SECRET >/dev/null
+    rm -f -- "$1"
+    echo "GOOGLE_CLIENT_SECRET: set on the Worker from the file, and the file is deleted"
+    ;;
+
   keychain-import-asc)
     delete=0 p8="" issuer=""
     for a in "$@"; do
@@ -129,6 +141,6 @@ case "$recipe" in
     ;;
 
   *)
-    die "unknown recipe; one of: list, gen, put-file, keychain-import-asc, renew-signing"
+    die "unknown recipe; one of: list, gen, put-file, put-google-secret, keychain-import-asc, renew-signing"
     ;;
 esac

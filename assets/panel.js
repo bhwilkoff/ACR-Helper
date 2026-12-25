@@ -19,7 +19,10 @@
     session: null, sv: null, pick: null, confirm: null, busy: false, lastError: null, picked: false,
     lastStage: null, waited: false, waitTimer: null, reloadedFor: null, recordError: null, lobbyError: null,
     changing: false, tabOpen: false, reviewable: null, lostFocus: null,
+    keeper: null, report: null, saveError: null, compare: null, compareError: null,
   };
+  // The comparisons are read again after this long, or at once after a decision.
+  const COMPARE_FRESH_MS = 60000;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ---------- small DOM helpers ----------
@@ -199,7 +202,7 @@
   function begin(e) {
     const b = e.currentTarget;
     signIn(false);
-    if (tokenClient && b.isConnected) { b.disabled = true; b.textContent = 'Waiting for Google\u2026'; }
+    if ((ACR_CONFIG.authUrl || tokenClient) && b.isConnected) { b.disabled = true; b.textContent = 'Waiting for Google\u2026'; }
   }
   function viewNoAccess() {
     show([el('p', null, "This review's spreadsheet isn't shared with " + S.me.email + '.')]
@@ -341,11 +344,12 @@
 
   // Only tabs with a "Unique ID" header can be reviewed (R12a). Their first
   // rows are read once each time the panel signs in.
+  const gridTabs = () => S.sheet.tabs.filter(t => t.title !== '_acr' && (t.type || 'GRID') === 'GRID').map(t => t.title);
   let tabsLoading = null;
   function loadReviewable() {
     if (tabsLoading) return;
     // A chart tab has no cells, and asking for its rows fails the whole request.
-    const titles = S.sheet.tabs.filter(t => t.title !== '_acr' && (t.type || 'GRID') === 'GRID').map(t => t.title);
+    const titles = gridTabs();
     tabsLoading = API.getHeads(SID, titles).then(heads => {
       S.reviewable = ACR.reviewableTabs(titles, heads);
       render();
@@ -435,9 +439,87 @@
   function stageView(sv, a) {
     return {
       type: 'applicant', applicant: a, tab: sv.tab, position: { n: sv.n, total: sv.total },
-      votes: { total: sv.present, voters: sv.voters, revealed: sv.revealed, notVoted: sv.notVoted },
-      recorded: sv.recorded,
+      votes: {
+        total: sv.present, voters: sv.voters, revealed: sv.revealed, missing: sv.missing,
+        split: ACR.isSplit(sv.revealed), discussed: sv.discussed, again: sv.again,
+      },
+      recorded: sv.recorded, compare: comparisonFor(a.id),
     };
+  }
+
+  // ---------- comparisons (Ben, 2026-12-25) ----------
+  // Read with this person's own token and worked out in this panel; the stage
+  // gets counts and averages only.
+  let comparing = null;
+  function loadComparisons() {
+    if (comparing || (S.compare && Date.now() - S.compare.at < COMPARE_FRESH_MS)) return;
+    if (S.compareError && Date.now() - S.compareError.at < COMPARE_FRESH_MS) return;
+    comparing = (async () => {
+      const tabs = S.reviewable || ACR.reviewableTabs(gridTabs(), await API.getHeads(SID, gridTabs()));
+      const parsed = [];
+      for (const t of tabs) {
+        const tab = ACR.parseTab(await API.getValues(SID, ACR.quoteTab(t)));
+        if (tab && ACR.columnIndex(tab.headers).has(ACR.headerKey(ACR.DECISION_COLUMN))) parsed.push(tab);
+      }
+      const hasPool = S.sheet.tabs.some(t => t.title === ACRCompare.POOL_TAB);
+      const pool = hasPool ? ACRCompare.parsePool(await API.getValues(SID, ACR.quoteTab(ACRCompare.POOL_TAB))) : null;
+      S.compare = { at: Date.now(), pool, people: ACRCompare.parseReviewed(parsed) };
+      S.compareError = null;
+    })().catch(e => { S.compareError = { at: Date.now(), message: e.message }; })
+      .then(() => { comparing = null; if (S.sv) render(); });
+  }
+  function comparisonFor(id) {
+    if (S.compare) return ACRCompare.compare(id, S.compare.pool, S.compare.people);
+    return S.compareError ? { none: 'The comparisons could not be read: ' + S.compareError.message } : { none: 'Reading the comparisons\u2026' };
+  }
+  // A new decision changes the counts.
+  function staleComparisons() { if (S.compare) S.compare.at = 0; S.compareError = null; }
+
+  // ---------- the meeting record (chair) ----------
+  function saveRecord(force) {
+    if (!S.keeper) return Promise.resolve(null);
+    return S.keeper.save(force).then(link => {
+      const was = S.saveError;
+      S.saveError = null;
+      if (was && S.sv) render();
+      return link;
+    }, e => {
+      S.saveError = e.message;
+      if (S.sv) render();
+      throw e;
+    });
+  }
+  async function generateReport() {
+    S.report = { busy: true };
+    render();
+    try {
+      const link = await saveRecord(true);
+      S.report = link ? { link } : null;
+      announce('The report is in your Drive.');
+    } catch (e) { S.report = { error: e.message }; }
+    render();
+  }
+  function hasRecord() { return !!S.keeper && (S.session.record().length > 0 || S.keeper.noted.size > 0); }
+  // The report's own lines: what failed, and the link once it is made.
+  function reportNodes() {
+    const out = [];
+    if (S.saveError) out.push(el('p', 'error', 'The meeting record is not saved: ' + S.saveError));
+    if (S.report && S.report.error) out.push(el('p', 'error', 'The report was not made: ' + S.report.error));
+    if (S.report && S.report.link) {
+      const p = el('p', null, 'Saved to your Drive. ');
+      const a = keyed(el('a', null, 'Open the report'), 'report-link');
+      a.href = S.report.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.referrerPolicy = 'no-referrer';
+      p.append(a);
+      out.push(p);
+    }
+    return out;
+  }
+  function reportButton(cls) {
+    const busy = !!(S.report && S.report.busy);
+    const b = keyed(button(busy ? 'Making the report\u2026' : 'Generate report', cls, generateReport, 'note'), 'report');
+    b.disabled = busy || S.busy;
+    if (busy) b.setAttribute('aria-busy', 'true');
+    return b;
   }
 
   async function render() {
@@ -458,9 +540,11 @@
       const foot = [];
       if (sv.isChair) {
         const pick = tabPicker(sv.tab);
-        const start = keyed(button('Start review', 'filled', () => switchTab(pick.chosen()), 'start'), 'start');
+        const recorded = hasRecord();
+        const start = keyed(button('Start review', recorded ? '' : 'filled', () => switchTab(pick.chosen()), 'start'), 'start');
         start.disabled = S.busy || !pick.chosen();
-        nodes.push(pick.field);
+        nodes.push(pick.field, ...reportNodes());
+        if (recorded) foot.push(reportButton('filled'));
         foot.push(start, button('Back to the first applicant', '', () => goTo(0)));
       }
       show(nodes, foot);
@@ -486,6 +570,7 @@
       if (col !== undefined) setCell(i, col, ACR.decisionToCell(sv.recorded));
     }
     const a = ACR.buildApplicant(S.headers, S.rows[i].r);
+    loadComparisons();
     sendStage(stageView(sv, a));
     if (S.confirm) return renderConfirm(a);
 
@@ -531,7 +616,8 @@
       }
       nodes.push(row);
       announce('Recorded: ' + sv.recorded);
-    } else if (!revealed) {
+    }
+    if (!revealed && !sv.recorded) {
       const grid = el('div', 'vote-grid');
       for (const c of ACRSession.CHOICES) {
         const b = keyed(el('button', 'vote-btn v-' + c, c), 'vote-' + c);
@@ -542,28 +628,50 @@
         grid.append(b);
       }
       const progress = sv.voters.length + ' of ' + sv.present + ' have voted';
+      if (sv.again) nodes.push(el('p', 'label', 'Voting again'));
       nodes.push(grid, el('p', 'muted', progress));
       if (sv.myVote) nodes.push(el('p', 'muted', sv.myVoteIn ? 'Your vote: ' + sv.myVote : 'Sending your vote\u2026'));
+      else if (sv.isChair) nodes.push(el('p', 'muted', 'You have not voted.'));
       announce(progress);
-    } else {
-      const t = ACR.tally(sv.revealed);
-      const counts = el('div', 'counts');
-      for (const c of ACRSession.CHOICES) {
-        const box = el('div', 'count');
-        box.append(el('strong', 'c-' + c, c + ' ' + t[c]));
-        const names = sv.revealed.filter(r => r.choice === c).map(r => r.name);
-        if (names.length) box.append(el('span', 'names', names.join(', ')));
-        counts.append(box);
-      }
-      nodes.push(counts);
-      if (sv.notVoted) nodes.push(el('p', 'muted', 'Not voted: ' + sv.notVoted));
-      const said = ACRSession.CHOICES.filter(c => t[c]).map(c => c + ' ' + t[c]).join(', ');
-      announce('Votes revealed: ' + (said || 'no votes') + (sv.notVoted ? '. Not voted: ' + sv.notVoted : ''));
+    } else if (revealed) {
+      nodes.push(...voteResult(sv));
     }
+    if (sv.isChair) nodes.push(...reportNodes());
+    if (sv.isChair && sv.recorded && hasRecord()) nodes.push(reportButton(''));
     if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', ACR.sheetStatus(a)));
     if (S.recordError && sv.isChair) { nodes.push(el('p', 'error', S.recordError)); announce(S.recordError); }
     show(nodes, sv.isChair ? chairControls(sv, a, i) : []);
     updateNotes(sv, i);
+  }
+
+  // Everyone's vote by name, the chair's called out, and who did not vote
+  // (Ben, 2026-12-25).
+  const named = r => r.name + (r.chair ? ' (chair)' : '');
+  function voteResult(sv) {
+    const t = ACR.tally(sv.revealed);
+    const out = [];
+    const split = ACR.isSplit(sv.revealed) && !sv.recorded;
+    if (split) {
+      const box = el('div', 'ask split');
+      box.append(el('p', null, sv.discussed ? 'Split decision, discussed.' : 'Split decision: discuss before deciding.'));
+      out.push(box);
+    }
+    const counts = el('div', 'counts');
+    for (const c of ACRSession.CHOICES) {
+      const box = el('div', 'count');
+      box.append(el('strong', 'c-' + c, c + ' ' + t[c]));
+      const names = sv.revealed.filter(r => r.choice === c).map(named);
+      if (names.length) box.append(el('span', 'names', names.join(', ')));
+      counts.append(box);
+    }
+    out.push(counts);
+    const chair = sv.revealed.find(r => r.chair);
+    out.push(el('p', 'chair-vote', 'Chair: ' + (chair ? chair.choice : 'did not vote')));
+    const missing = sv.missing.map(named).join(', ');
+    if (missing) out.push(el('p', 'muted', 'Did not vote: ' + missing));
+    const said = ACRSession.CHOICES.filter(c => t[c]).map(c => c + ' ' + t[c]).join(', ');
+    announce('Votes revealed: ' + (said || 'no votes') + (missing ? '. Did not vote: ' + missing : '') + (split ? '. Split decision.' : ''));
+    return out;
   }
 
   function decisionPicker() {
@@ -640,6 +748,7 @@
       try {
         const res = await ACRRecord.addNote({ api: API, sid: SID, tab, sheetId: sheetIdOf(tab), id, text, name, resend });
         if (tab === S.tab) useTab(tab, res.found);
+        if (S.keeper) { S.keeper.note(tab, id); saveRecord().catch(() => {}); }
       } catch (e) {
         if (e.status === 403) throw new Error("The chair's account can only view this spreadsheet, so it cannot add notes.");
         throw e;
@@ -867,6 +976,11 @@
         : button('Decide without a vote', '', reveal);
       return [keyed(main, 'reveal'), pager(sv, i)];
     }
+    // A split vote is talked through first: vote again, or say it was discussed.
+    if (!sv.recorded && !sv.discussed && ACR.isSplit(sv.revealed)) {
+      return [keyed(button('Vote again', 'filled', () => act(() => S.session.voteAgain()), 'again'), 'record'),
+        button('Decide after discussion', '', () => act(() => S.session.discussed())), pager(sv, i)];
+    }
     const pick = decisionPicker();
     // Changing a recorded decision needs a different one.
     const same = !!sv.recorded && S.pick === sv.recorded;
@@ -914,6 +1028,7 @@
       if (res.changed) { S.confirm = { a, decision, current: res.current, stale: true }; return render(); }
       S.pick = null;
       S.changing = false;
+      staleComparisons();
       await S.session.recorded(decision, sv.round);
     } catch (e) {
       S.busy = false;
@@ -1021,12 +1136,7 @@
       S.sheetRefusal = e.status + (e.reason ? ' ' + e.reason : '') + ' ' + e.message;
       S.lastError = 'sheet: ' + S.sheetRefusal;
       if (kind === 'noaccess') { if (S.picked || MOCK) viewNoAccess(); else viewPick(); return false; }
-      if (kind === 'scope') {
-        show([el('p', null, 'ACR Helper needs permission to open the review spreadsheet.'),
-          el('p', 'muted', 'Sign in again and allow access on Google\u2019s screen.')],
-        [button('Sign in again', 'filled', () => signIn(false, true))]);
-        return false;
-      }
+      if (kind === 'scope') { viewNeedsPermission(); return false; }
       throw e;
     }
     $sub.textContent = S.sheet.title;
@@ -1058,13 +1168,20 @@
         } catch (e) { return 'Google said: ' + e.message; }
       },
       onChange: v => {
-        if (S.sv && v && v.round !== S.sv.round) { S.pick = null; S.confirm = null; S.recordError = null; S.changing = false; S.tabOpen = false; }
+        if (S.sv && v && v.round !== S.sv.round) { S.pick = null; S.confirm = null; S.recordError = null; S.changing = false; S.tabOpen = false; S.report = null; }
+        if (v && v.recorded && (!S.sv || S.sv.recorded !== v.recorded)) staleComparisons();
         const reread = S.sv && v && v.rowRev !== S.sv.rowRev && S.tab === v.tab;
         S.sv = v;
         if (S.door) S.door.setRunning(v && v.isChair ? S.me : null);
         if (reread) loadTab(v.tab).then(render, e => { S.lastError = e.message; render(); });
         else render();
+        // The chair's copy of the record follows each reveal and decision.
+        if (v && v.isChair) saveRecord().catch(() => {});
       },
+    });
+    S.keeper = new ACRKeeper.Keeper({
+      api: API, sid: SID, key: await ACRKeeper.meetingKey(SID, S.meetingCode),
+      log: () => S.session.record(), merge: entries => S.session.merge(entries),
     });
     if (transport.onReconnect) transport.onReconnect(() => S.session.resync().catch(() => {}));
     if (transport.onState) transport.onState(state => { if (state === 'joined') waitForReview(); if (!S.busy) render(); });
@@ -1089,12 +1206,7 @@
       prompt: '',
       callback: r => {
         if (r.error) return viewError('Sign-in did not finish: ' + r.error);
-        if (!google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_FILE)) {
-          show([el('p', null, 'ACR Helper needs permission to open the review spreadsheet.'),
-            el('p', 'muted', 'Sign in again and allow access on Google\u2019s screen.')],
-          [button('Sign in again', 'filled', () => signIn(false, true))]);
-          return;
-        }
+        if (!google.accounts.oauth2.hasGrantedAllScopes(r, DRIVE_FILE)) return viewNeedsPermission();
         gotToken(r.access_token, Number(r.expires_in) || 3600, pendingAgain);
       },
       error_callback: e => {
@@ -1106,8 +1218,82 @@
     return tokenClient;
   }
 
+  // With the sign-in helper (decision 024): Google's own window, which comes
+  // back to our page with a one-time code. The helper swaps it for a token and
+  // a renewal key, so the sign-in lasts the whole meeting without asking again.
+  const urlSafe = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let pkce = null;
+  // Made ahead of the press: the window must open straight from it.
+  async function preparePkce() {
+    const verifier = urlSafe(crypto.getRandomValues(new Uint8Array(32)));
+    const challenge = urlSafe(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+    pkce = { verifier, challenge, state: urlSafe(crypto.getRandomValues(new Uint8Array(16))) };
+  }
+  function codeSignIn(again, choose) {
+    const { verifier, challenge, state } = pkce;
+    let hint = '';
+    try { hint = sessionStorage.getItem('acr-hint') || ''; } catch (_) {}
+    const q = new URLSearchParams({
+      client_id: ACR_CONFIG.oauthClientId, response_type: 'code', scope: ACR_CONFIG.scopes,
+      redirect_uri: new URL('signin/callback/', location.origin + location.pathname).href,
+      // Google gives a renewal key only on a consent screen.
+      access_type: 'offline', prompt: choose ? 'consent select_account' : 'consent',
+      code_challenge: challenge, code_challenge_method: 'S256', state,
+    });
+    if (hint && !choose) q.set('login_hint', hint);
+    const popup = window.open('https://accounts.google.com/o/oauth2/v2/auth?' + q, 'acr-signin', 'popup,width=520,height=680');
+    preparePkce();
+    if (!popup) return viewError('The sign-in window was blocked. Allow pop-ups for Meet and try again.');
+    const back = () => (again && S.session ? render() : viewSignIn());
+    let answered = false;
+    const onMsg = async e => {
+      if (e.origin !== location.origin || e.source !== popup || !e.data || e.data.state !== state) return;
+      answered = true;
+      window.removeEventListener('message', onMsg);
+      if (!e.data.acrCode) return e.data.acrError === 'access_denied' ? back() : viewError('Sign-in did not finish: ' + e.data.acrError);
+      try {
+        const r = await API.auth('/token', { code: e.data.acrCode, verifier });
+        if (!String(r.scope).split(' ').includes(DRIVE_FILE)) return viewNeedsPermission();
+        S.renew = r.renew || null;
+        gotToken(r.access_token, Number(r.expires_in) || 3600, again);
+      } catch (err) { viewError(err.message); }
+    };
+    window.addEventListener('message', onMsg);
+    const watch = setInterval(() => {
+      if (!popup.closed) return;
+      clearInterval(watch);
+      // The message can arrive just after the window has closed.
+      setTimeout(() => { if (!answered) { window.removeEventListener('message', onMsg); back(); } }, 500);
+    }, 500);
+  }
+  // Renews quietly, ten minutes before the hour is up. Resolves true when the
+  // panel has a fresh token.
+  let renewing = null;
+  function renewToken() {
+    if (!S.renew) return Promise.resolve(false);
+    if (!renewing) {
+      renewing = API.auth('/renew', { renew: S.renew }).then(r => {
+        API.setToken(r.access_token);
+        S.tokenExpiresAt = Date.now() + (Number(r.expires_in) || 3600) * 1000;
+        if (S.expiring) { S.expiring = false; render(); }
+        return true;
+      }, e => {
+        S.lastError = 'renew: ' + e.message;
+        if (e.status === 401) S.renew = null;
+        return false;
+      }).finally(() => { renewing = null; });
+    }
+    return renewing;
+  }
+  function viewNeedsPermission() {
+    show([el('p', null, 'ACR Helper needs permission to open the review spreadsheet.'),
+      el('p', 'muted', 'Sign in again and allow access on Google\u2019s screen.')],
+    [button('Sign in again', 'filled', () => signIn(false, true))]);
+  }
+
   function signIn(again, consent, choose) {
     if (!ACR_CONFIG.oauthClientId) return viewError('Google sign-in is not set up yet (needs the OAuth client ID).');
+    if (ACR_CONFIG.authUrl && pkce) return codeSignIn(!!again, choose);
     pendingAgain = !!again;
     const c = initTokenClient();
     if (!c) return signInTab(again);
@@ -1163,9 +1349,12 @@
     }
   }
 
-  setInterval(() => {
-    if (!S.tokenExpiresAt || S.expiring) return;
-    if (S.tokenExpiresAt - Date.now() < 5 * 60000) { S.expiring = true; render(); }
+  // The warning is the last resort, shown only when a quiet renewal is not possible.
+  setInterval(async () => {
+    if (!S.tokenExpiresAt) return;
+    const left = S.tokenExpiresAt - Date.now();
+    if (left < 10 * 60000 && await renewToken()) return;
+    if (!S.expiring && left < 5 * 60000) { S.expiring = true; render(); }
   }, 30000);
 
   function diag() {
@@ -1192,7 +1381,10 @@
         API.useMock(window.ACR_MOCK, { name: who, email: who.toLowerCase().replace(/\W+/g, '.') + '@example.invalid' }, params.get('noaccess') === '1', params.get('viewonly') === '1');
       }
       if (!HARNESS) await connectMeet();
-      if (!MOCK) { viewSignIn(); return; }
+      if (!MOCK) {
+        if (ACR_CONFIG.authUrl) { API.setRenew(renewToken); await preparePkce(); }
+        viewSignIn(); return;
+      }
       await afterSignIn();
     } catch (e) {
       viewError(e.message || String(e), e);
