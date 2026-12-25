@@ -1,0 +1,23 @@
+{
+  "checks": [
+    {
+      "name": "No secrets",
+      "workflow": "secrets-check.yml",
+      "run": "python3 tools/test_no_secrets.py && python3 tools/test_secrets_sh.py"
+    },
+    {
+      "name": "App tests",
+      "workflow": "tests.yml",
+      "needs": [
+        "node"
+      ],
+      "run": "node --test --test-timeout=30000 --test-force-exit tests/*.test.js"
+    },
+    {
+      "name": "US English, agent files, and agent rules",
+      "workflow": "tests.yml",
+      "run": "python3 tools/test_us_english.py && python3 tools/test_agent_files.py && python3 tools/test_agent_rules.py"
+    }
+  ],
+  "github_only": {}
+}
