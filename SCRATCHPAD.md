@@ -8,10 +8,10 @@ on splits, before reviews start the first week of January.
 Done: decisions 021-023 built and shipped. Sign-in helper (024) built; Worker
 `acr-auth` deployed with `SESSION_SECRET`; redirect URI added to the web
 OAuth client.
-Left: the Worker has no `GOOGLE_CLIENT_SECRET`, so `ACR_CONFIG.authUrl` is
-empty and the old sign-in runs. To finish: add a client secret, set it with
-`wrangler secret put GOOGLE_CLIENT_SECRET`, set `authUrl`. Nothing here has
-been checked in a real Meet call yet.
+Then (v0.15.1): the client secret is set and `authUrl` is on; Google accepts
+the Worker's secret. To replace it: add a secret on the OAuth client, run
+`wrangler secret put GOOGLE_CLIENT_SECRET` in `worker/` in Terminal, paste.
+Left: check all of it in a real Meet call.
 
 ## Current state
 
