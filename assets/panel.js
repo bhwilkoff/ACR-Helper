@@ -1244,7 +1244,7 @@
       code_challenge: challenge, code_challenge_method: 'S256', state,
     });
     if (hint && !choose) q.set('login_hint', hint);
-    const popup = window.open('https://accounts.google.com/o/oauth2/v2/auth?' + q, 'acr-signin', 'popup,width=520,height=680');
+    const popup = window.open('https://accounts.google.com/o/oauth2/v2/auth?' + q, 'acr-signin'); // TEMPORARY: a tab, for one test run
     preparePkce();
     if (!popup) return viewError('The sign-in window was blocked. Allow pop-ups for Meet and try again.');
     const back = () => (again && S.session ? render() : viewSignIn());
