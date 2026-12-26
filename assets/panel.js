@@ -19,10 +19,10 @@
     session: null, sv: null, pick: null, confirm: null, busy: false, lastError: null, picked: false,
     lastStage: null, waited: false, waitTimer: null, reloadedFor: null, recordError: null, lobbyError: null,
     changing: false, tabOpen: false, reviewable: null, lostFocus: null,
-    keeper: null, report: null, saveError: null, compare: null, compareError: null,
+    keeper: null, report: null, saveError: null, context: null, contextError: null,
   };
-  // The comparisons are read again after this long, or at once after a decision.
-  const COMPARE_FRESH_MS = 60000;
+  // The context is read again after this long, or at once after a decision.
+  const CONTEXT_FRESH_MS = 60000;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   // ---------- small DOM helpers ----------
@@ -443,37 +443,37 @@
         total: sv.present, voters: sv.voters, revealed: sv.revealed, missing: sv.missing,
         split: sv.split, discussed: sv.discussed, again: sv.again,
       },
-      recorded: sv.recorded, compare: comparisonFor(a.id),
+      recorded: sv.recorded, context: contextOf(a.id),
     };
   }
 
-  // ---------- comparisons (Ben, 2026-12-25) ----------
+  // ---------- context (Ben, 2026-12-25) ----------
   // Read with this person's own token and worked out in this panel; the stage
   // gets counts and averages only.
-  let comparing = null;
-  function loadComparisons() {
-    if (comparing || (S.compare && Date.now() - S.compare.at < COMPARE_FRESH_MS)) return;
-    if (S.compareError && Date.now() - S.compareError.at < COMPARE_FRESH_MS) return;
-    comparing = (async () => {
+  let loadingContext = null;
+  function loadContext() {
+    if (loadingContext || (S.context && Date.now() - S.context.at < CONTEXT_FRESH_MS)) return;
+    if (S.contextError && Date.now() - S.contextError.at < CONTEXT_FRESH_MS) return;
+    loadingContext = (async () => {
       const tabs = S.reviewable || ACR.reviewableTabs(gridTabs(), await API.getHeads(SID, gridTabs()));
       const parsed = [];
       for (const t of tabs) {
         const tab = ACR.parseTab(await API.getValues(SID, ACR.quoteTab(t)));
         if (tab && ACR.columnIndex(tab.headers).has(ACR.headerKey(ACR.DECISION_COLUMN))) parsed.push(tab);
       }
-      const hasPool = S.sheet.tabs.some(t => t.title === ACRCompare.POOL_TAB);
-      const pool = hasPool ? ACRCompare.parsePool(await API.getValues(SID, ACR.quoteTab(ACRCompare.POOL_TAB))) : null;
-      S.compare = { at: Date.now(), pool, people: ACRCompare.parseReviewed(parsed) };
-      S.compareError = null;
-    })().catch(e => { S.compareError = { at: Date.now(), message: e.message }; })
-      .then(() => { comparing = null; if (S.sv) render(); });
+      const hasPool = S.sheet.tabs.some(t => t.title === ACRContext.POOL_TAB);
+      const pool = hasPool ? ACRContext.parsePool(await API.getValues(SID, ACR.quoteTab(ACRContext.POOL_TAB))) : null;
+      S.context = { at: Date.now(), pool, people: ACRContext.parseReviewed(parsed) };
+      S.contextError = null;
+    })().catch(e => { S.contextError = { at: Date.now(), message: e.message }; })
+      .then(() => { loadingContext = null; if (S.sv) render(); });
   }
-  function comparisonFor(id) {
-    if (S.compare) return ACRCompare.compare(id, S.compare.pool, S.compare.people);
-    return S.compareError ? { none: 'The comparisons could not be read: ' + S.compareError.message } : { none: 'Reading the comparisons\u2026' };
+  function contextOf(id) {
+    if (S.context) return ACRContext.contextFor(id, S.context.pool, S.context.people);
+    return S.contextError ? { none: 'The context could not be read: ' + S.contextError.message } : { none: 'Reading the context\u2026' };
   }
   // A new decision changes the counts.
-  function staleComparisons() { if (S.compare) S.compare.at = 0; S.compareError = null; }
+  function staleContext() { if (S.context) S.context.at = 0; S.contextError = null; }
 
   // ---------- the meeting record (chair) ----------
   function saveRecord(force) {
@@ -572,7 +572,7 @@
       if (col !== undefined) setCell(i, col, ACR.decisionToCell(sv.recorded));
     }
     const a = ACR.buildApplicant(S.headers, S.rows[i].r);
-    loadComparisons();
+    loadContext();
     sendStage(stageView(sv, a));
     if (S.confirm) return renderConfirm(a);
 
@@ -1043,7 +1043,7 @@
       if (res.changed) { S.confirm = { a, decision, current: res.current, stale: true }; return render(); }
       S.pick = null;
       S.changing = false;
-      staleComparisons();
+      staleContext();
       await S.session.recorded(decision, sv.round);
     } catch (e) {
       S.busy = false;
@@ -1184,7 +1184,7 @@
       },
       onChange: v => {
         if (S.sv && v && v.round !== S.sv.round) { S.pick = null; S.confirm = null; S.recordError = null; S.changing = false; S.tabOpen = false; S.report = null; }
-        if (v && v.recorded && (!S.sv || S.sv.recorded !== v.recorded)) staleComparisons();
+        if (v && v.recorded && (!S.sv || S.sv.recorded !== v.recorded)) staleContext();
         const reread = S.sv && v && v.rowRev !== S.sv.rowRev && S.tab === v.tab;
         S.sv = v;
         if (S.door) S.door.setRunning(v && v.isChair ? S.me : null);

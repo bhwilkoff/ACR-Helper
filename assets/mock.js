@@ -759,7 +759,7 @@ window.ACR_MOCK = {
 }
 };
 
-// More TEST applicants, so the comparisons have something to compare: a
+// More TEST applicants, so there is context to show: a
 // Waitlist tab of invented people, and every application as Metabase lists it.
 (function (m) {
   const head = m.tabs['Early Action'][0];

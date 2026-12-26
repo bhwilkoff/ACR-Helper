@@ -1,4 +1,4 @@
-// How this applicant sits beside others from the same country and region
+// Context on the applicant's country and region
 // (Ben, 2026-12-25). Counts and averages from the committee's own sheet, each
 // with how many applicants it covers. Nothing here scores, ranks, or suggests.
 (function (root) {
@@ -125,7 +125,7 @@
   }
 
   // pool: parsePool's rows, or null. people: parseReviewed's map.
-  function compare(id, pool, people) {
+  function contextFor(id, pool, people) {
     const self = people.get(id);
     if (!self || !self.code) return { none: 'The sheet has no citizenship country for this applicant.' };
     const code = self.code;
@@ -185,7 +185,7 @@
     };
   }
 
-  const lib = { POOL_TAB, REGION_OF, MIN_OTHERS, countryCode, countryName, number, parsePool, parseReviewed, compare };
+  const lib = { POOL_TAB, REGION_OF, MIN_OTHERS, countryCode, countryName, number, parsePool, parseReviewed, contextFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = lib;
-  else root.ACRCompare = lib;
+  else root.ACRContext = lib;
 })(typeof window !== 'undefined' ? window : globalThis);
