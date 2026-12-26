@@ -1,0 +1,13 @@
+{ "size": "1900,700", "steps": [
+ {"js": "const P=i=>document.getElementById('p'+i).contentDocument; window.P=P; window.click=(i,t)=>{const b=[...P(i).querySelectorAll('button')].find(b=>b.textContent.trim()===t||b.getAttribute('aria-label')===t); if(!b) return 'no '+t+': '+[...P(i).querySelectorAll('button')].map(b=>b.textContent.trim()||b.getAttribute('aria-label')).join('/'); b.click(); return 'ok'}; const size=(id,w,h)=>{const e=document.getElementById(id); e.style.cssText+=`;width:${w}px;height:${h}px;flex:none;min-width:${w}px`}; size('p0',307,443); size('p1',357,516); size('p2',307,443); size('stage',816,455); await new Promise(r=>setTimeout(r,3500)); return 'sized'", "wait": 800, "shot": "01-lobby"},
+ {"js": "return click(0,'Start review as chair')", "wait": 4000, "shot": "02-voting"},
+ {"js": "return [click(0,'Admit'), click(1,'Reject')]", "wait": 1500, "shot": "03-voted"},
+ {"js": "return click(0,'Reveal 2 of 3 votes')", "wait": 1800, "shot": "04-split"},
+ {"js": "return click(0,'Discussed, decide')", "wait": 1200, "shot": "05-discussed"},
+ {"js": "return click(0,'Admit')", "wait": 600, "shot": "06-picked"},
+ {"js": "return click(0,'Record Admit')", "wait": 3000, "shot": "07-recorded"},
+ {"js": "return click(0,'Generate report')", "wait": 2500, "shot": "08-report"},
+ {"js": "return click(0,'Change the decision')", "wait": 800, "shot": "09-change"},
+ {"js": "return [click(0,'Cancel'), 'ok']", "wait": 1200, "shot": "10-note"},
+ {"js": "document.getElementById('stage').contentDocument.querySelector('.s-compare-btn').click(); return 'ok'", "wait": 1500, "shot": "11-compare"}
+]}

@@ -619,6 +619,7 @@
       nodes.push(row);
       announce('Recorded: ' + sv.recorded);
     }
+    const recordedAt = sv.recorded ? nodes.length : -1;
     if (!revealed && !sv.recorded) {
       const grid = el('div', 'vote-grid');
       for (const c of ACRSession.CHOICES) {
@@ -630,17 +631,20 @@
         grid.append(b);
       }
       const progress = sv.voters.length + ' of ' + sv.present + ' have voted';
+      // One line: the pressed button already shows your own vote.
+      const mine = sv.myVote ? (sv.myVoteIn ? '' : ', sending yours\u2026') : sv.isChair ? ', not you yet' : '';
       if (sv.again) nodes.push(el('p', 'label', 'Voting again'));
-      nodes.push(grid, el('p', 'muted', progress));
-      if (sv.myVote) nodes.push(el('p', 'muted', sv.myVoteIn ? 'Your vote: ' + sv.myVote : 'Sending your vote\u2026'));
-      else if (sv.isChair) nodes.push(el('p', 'muted', 'You have not voted.'));
+      nodes.push(grid, el('p', 'muted', progress + mine));
       announce(progress);
     } else if (revealed) {
       nodes.push(...voteResult(sv));
     }
     // Offered whenever there is something to report: the meeting may end on any screen.
-    if (sv.isChair) nodes.push(...reportNodes());
-    if (sv.isChair && hasRecord()) nodes.push(reportButton(''));
+    // Once recorded, the button sits in the footer and its link sits under the decision.
+    const inFoot = !!sv.recorded && !S.changing;
+    if (sv.isChair && inFoot && recordedAt >= 0) nodes.splice(recordedAt, 0, ...reportNodes());
+    else if (sv.isChair) nodes.push(...reportNodes());
+    if (sv.isChair && !inFoot && hasRecord()) nodes.push(reportButton(''));
     if (a.decisionCell && !sv.recorded) nodes.push(el('p', 'muted', ACR.sheetStatus(a)));
     if (S.recordError && sv.isChair) { nodes.push(el('p', 'error', S.recordError)); announce(S.recordError); }
     show(nodes, sv.isChair ? chairControls(sv, a, i) : []);
@@ -656,22 +660,22 @@
     const split = sv.split && !sv.recorded;
     if (split) {
       const box = el('div', 'ask split');
-      box.append(el('p', null, sv.discussed ? 'Split decision, discussed.' : 'Split decision: discuss before deciding.'));
+      box.append(el('p', null, sv.discussed ? 'Split, discussed' : 'Split vote: discuss first'));
       out.push(box);
     }
+    const chair = sv.revealed.find(r => r.chair);
+    out.push(el('p', 'chair-vote', 'Chair: ' + (chair ? chair.choice : 'did not vote')));
+    const missing = sv.missing.map(named).join(', ');
+    if (missing) out.push(el('p', 'muted missing', 'Did not vote: ' + missing));
     const counts = el('div', 'counts');
     for (const c of ACRSession.CHOICES) {
-      const box = el('div', 'count');
+      const box = el('div', 'count' + (t[c] ? '' : ' none'));
       box.append(el('strong', 'c-' + c, c + ' ' + t[c]));
       const names = sv.revealed.filter(r => r.choice === c).map(named);
       if (names.length) box.append(el('span', 'names', names.join(', ')));
       counts.append(box);
     }
     out.push(counts);
-    const chair = sv.revealed.find(r => r.chair);
-    out.push(el('p', 'chair-vote', 'Chair: ' + (chair ? chair.choice : 'did not vote')));
-    const missing = sv.missing.map(named).join(', ');
-    if (missing) out.push(el('p', 'muted', 'Did not vote: ' + missing));
     const said = ACRSession.CHOICES.filter(c => t[c]).map(c => c + ' ' + t[c]).join(', ');
     announce('Votes revealed: ' + (said || 'no votes') + (missing ? '. Did not vote: ' + missing : '') + (split ? '. Split decision.' : ''));
     return out;
@@ -714,7 +718,7 @@
     if (!others.length) {
       card.append(el('p', 'chair-alone muted', 'No one else has ACR Helper open'));
     } else {
-      const change = button(S.chairOpen ? 'Close' : 'Change', 'small', () => { S.chairOpen = !S.chairOpen; S.nextChair = ''; render(); });
+      const change = button(S.chairOpen ? 'Close' : 'Change chair', 'small', () => { S.chairOpen = !S.chairOpen; S.nextChair = ''; render(); });
       keyed(change, 'chair-change');
       change.setAttribute('aria-expanded', String(!!S.chairOpen));
       change.setAttribute('aria-label', S.chairOpen ? 'Close' : 'Change the chair');
@@ -970,7 +974,13 @@
   }
 
   function chairControlsInner(sv, a, i) {
-    if (sv.recorded && !S.changing) return [keyed(button('Next undecided', 'filled', () => goNextUndecided(i), 'next'), 'next-undecided'), pager(sv, i)];
+    if (sv.recorded && !S.changing) {
+      const next = keyed(button('Next undecided', 'filled', () => goNextUndecided(i)), 'next-undecided');
+      if (!hasRecord()) return [next, pager(sv, i)];
+      const two = el('div', 'main-row');
+      two.append(next, reportButton(''));
+      return [two, pager(sv, i)];
+    }
     if (!sv.revealed) {
       const reveal = () => act(() => S.session.reveal());
       const n = sv.voters.length;
@@ -981,8 +991,10 @@
     }
     // A split vote is talked through first: vote again, or say it was discussed.
     if (!sv.recorded && !sv.discussed && sv.split) {
-      return [keyed(button('Vote again', 'filled', () => act(() => S.session.voteAgain()), 'again'), 'record'),
-        button('Decide after discussion', '', () => act(() => S.session.discussed())), pager(sv, i)];
+      const two = el('div', 'main-row');
+      two.append(keyed(button('Vote again', 'filled', () => act(() => S.session.voteAgain()), 'again'), 'record'),
+        button('Discussed, decide', '', () => act(() => S.session.discussed())));
+      return [two, pager(sv, i)];
     }
     const pick = decisionPicker();
     // Changing a recorded decision needs a different one.

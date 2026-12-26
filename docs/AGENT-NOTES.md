@@ -63,10 +63,8 @@ measuring.
 
 ## Binding design doc
 
-Past about five views, add `ADDON-DESIGN.md`, seeded from
-`docs/templates/WEB-DESIGN-template.md` and the Human Shaped panel's
-rules summarized in `docs/MEET-ADDON.md`. Once created, it is binding:
-quote the rule before proposing UI work; fix the doc, then the feature.
+`docs/ADDON-DESIGN.md` is binding: quote the rule before proposing UI work; fix
+the doc, then the feature.
 The panel and stage wear Minerva University's brand (Ben, November 19,
 2026, `MU-BrandStandards-Jan2025.pdf`): Obsidian, White, Charcoal and the
 warm grays for surfaces, Goldenrod and Tangerine only as accents, type in

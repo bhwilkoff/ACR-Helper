@@ -205,7 +205,7 @@
     for (const title of ['Scores', 'Profile', 'Financial aid']) {
       const fields = (groups.get(title) || []).filter(f => !IN_HEAD.includes(ACR.headerKey(f.label)));
       if (!fields.length) continue;
-      const box = card(title, title === 'Scores' ? 'scores' : title === 'Financial aid' ? 'aid' : '');
+      const box = card(title, title === 'Scores' ? 'scores' : title === 'Financial aid' ? 'aid' : 'profile');
       const dl = el('dl');
       for (const f of fields) {
         const k = ACR.headerKey(f.label);
