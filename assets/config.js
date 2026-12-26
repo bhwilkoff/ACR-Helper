@@ -7,7 +7,7 @@ window.ACR_CONFIG = {
   // "update everything so that we can use it with the real spreadsheet").
   // The fake TEST copy, for tests and Google's reviewers, is
   // testSpreadsheetId; never test with real rows (REQUIREMENTS P9).
-  spreadsheetId: '1vQemIawJGju3Qh6ucEYqhjFLA7BDXCUr3OSB2i40UsU', // TEMPORARY: every account gets TEST, for one two-voter run
+  spreadsheetId: '1uiUPxkNHcAAfTWS-9y6XSbbxnpQWyJv3ZCO3Ew7vc6I',
   testSpreadsheetId: '1vQemIawJGju3Qh6ucEYqhjFLA7BDXCUr3OSB2i40UsU',
   // Accounts here get spreadsheetId; all others (Google's reviewers, test
   // accounts) get testSpreadsheetId (decision 016).
@@ -18,5 +18,5 @@ window.ACR_CONFIG = {
   // The sign-in helper (worker/, decision 024), which keeps a sign-in alive
   // through a long meeting. Empty: Google's one-hour sign-in only.
   authUrl: 'https://acr-auth.benwilkoff.workers.dev',
-  version: '0.15.9',
+  version: '0.15.10',
 };
