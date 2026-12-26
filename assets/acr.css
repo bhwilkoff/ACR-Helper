@@ -115,19 +115,36 @@ a { color: var(--link); }
 .s-compare-btn[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 .s-compare-btn[aria-pressed="true"] .icon { color: var(--on-primary); }
 .s-compare { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: .6em; }
-.s-compare > .s-money, .s-compare > p { grid-column: 1 / -1; }
+.s-compare > p { grid-column: 1 / -1; }
+/* Counts on the left, what differs over the averages on the right, so a short stage shows all three. */
+@media (min-width: 620px) {
+  .s-compare > .s-counts { grid-row: span 2; }
+  .s-compare > .s-money { grid-column: 2; }
+  /* Beside notes: scores across, then profile and financial aid side by side. */
+  .has-notes .s-data { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: none; grid-auto-rows: max-content; align-content: start; }
+  .has-notes .s-data > .s-card { grid-column: 1 / -1; grid-row: auto; }
+  .has-notes .s-data > .s-card.profile:has(+ .aid) { grid-column: 1; }
+  .has-notes .s-data > .s-card.profile + .aid { grid-column: 2; }
+  .has-notes .s-data > .profile:has(+ .aid) dl, .has-notes .s-data > .profile + .aid dl { columns: 1; }
+  .has-notes .s-data > .profile:has(+ .aid) dl > div, .has-notes .s-data > .profile + .aid dl > div { padding: 0; }
+}
 .s-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .s-table th, .s-table td { padding: .12em 0 .12em .8em; text-align: right; vertical-align: baseline; }
 .s-table th:first-child { padding-left: 0; text-align: left; }
 .s-table th { font-weight: 400; color: var(--text-2); }
 .s-table tr:first-child th { color: var(--text); font-weight: 500; }
-.s-table td { font-weight: 500; }
+.s-table td { font-weight: 500; white-space: nowrap; }
 .s-stand ul { margin: 0; padding: 0; list-style: none; }
 .s-stand li { display: flex; flex-direction: column; padding: .15em 0 .35em; }
 .s-stand li strong { font-weight: 500; }
 .s-stand li span { color: var(--text-2); }
 @media (max-width: 619px) { .s-compare.pane { display: flex; flex-direction: column; overflow-y: auto; } .s-compare > * { flex: none; } }
 @media (max-width: 759px) { .s-link .icon { display: none; } }
+/* A laptop stage with the panel open: tighter rows keep financial aid above the votes. */
+@media (max-height: 520px) {
+  .s-data .s-card dl > div { padding-top: 0; padding-bottom: 0; }
+  .s-data .s-card dl > .ends { padding-bottom: .2em; }
+}
 /* A small stage: facts, then notes full width below, one scroll. */
 @media (max-width: 619px) {
   .s-body, .s-body.has-notes { display: block; overflow-y: auto; }
@@ -258,6 +275,22 @@ select, input { font: inherit; min-height: 36px; padding: 0 8px; border-radius: 
 .note-form textarea:focus-visible { outline-width: 2px; outline-offset: 0; }
 .note-form .error { margin: 0 0 8px; font-size: 12px; }
 .chair-vote { font-weight: 500; }
+.panel main > .chair-vote { margin: 6px 0 0; }
+.panel main > .missing { margin: 0; font-size: 12px; }
+.panel main > .split { margin: 6px 0 0; padding: 3px 10px; }
+.panel main > .split p { margin: 0; }
+.main-row .btn { white-space: nowrap; }
+.main-row .btn.filled { padding: 0 10px; }
+/* Meet's panel on a laptop is about 310 by 443: give the votes the room. */
+@media (max-height: 480px) {
+  .panel main { padding-top: 6px; padding-bottom: 6px; }
+  .panel footer { padding-top: 6px; padding-bottom: 8px; gap: 6px; }
+  .panel footer .btn.filled, .panel footer .main-row .btn { min-height: 40px; }
+  .panel .compact .app-name { font-size: 18px; }
+  .panel .recorded-row { margin-top: 6px; }
+  .panel .counts { margin-top: 4px; }
+  .panel .count.none { display: none; }
+}
 .split p { font-weight: 500; }
 .ask.split { margin: 10px 0 0; }
 .ask { border: 1px solid var(--line); border-left: 3px solid var(--accent, var(--primary)); border-radius: 8px; padding: 8px 12px; margin-bottom: 12px; }
