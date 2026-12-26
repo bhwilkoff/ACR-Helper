@@ -11,8 +11,10 @@ counts, one-voter reveal with the chair named, record, and the report in Drive.
 Then, in a second call (v0.15.7, renewal forced after a minute): silent
 renewal ran three times with no window, and reading, recording, and the report
 worked on the renewed sign-in; the new layout and Context fit in Meet.
-Left, not seen in a real call: a two-voter split (vote again, decided after
-discussion, did not vote); it needs a second non-Minerva account signed in.
+Third call (9:13 PM, two voters, v0.15.9 with every account briefly on the
+TEST sheet, then restored in v0.15.10): split vote on both panels and stages,
+Vote again, "Did not vote", a second split, Discussed, decide, record, and a
+report showing all three rounds. Second voter: the Minerva account.
 The
 live Marketplace listing was not checked against `LISTING.md`. Test files
 "ACR meeting record" and "ACR record data" are in the gmail Drive.
