@@ -1,5 +1,19 @@
 # Scratchpad
 
+## 2026-12-25 evening: design pass and wording (v0.15.6)
+
+Found: at Meet's sizes (panel 310x443, stage 816x455) a revealed vote hid the
+chair's vote and "Did not vote". Ben asked for a design pass, then "context"
+everywhere instead of "comparison", and no ranking in the score card.
+Done: all shipped; `docs/ADDON-DESIGN.md` is new and binding. Seen in a real
+call (v0.15.2): sign-in through the helper on the TEST sheet, review, context
+counts, one-voter reveal with the chair named, record, and the report in Drive.
+Left, not seen in a real call: a two-voter split (vote again, decided after
+discussion, did not vote), silent renewal after an hour (the test call ended
+first), and everything after v0.15.2 (seen only in the local harness). The
+live Marketplace listing was not checked against `LISTING.md`. Test files
+"ACR meeting record" and "ACR record data" are in the gmail Drive.
+
 ## 2026-12-25: Regular Decision prep (v0.15.0)
 
 Found: Ben asked for a vote record and report, the chair's vote and
