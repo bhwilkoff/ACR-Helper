@@ -29,7 +29,7 @@ stage) and `tools/stage_screens.sh OUT "row=4&votes=revealed"`.
 4. **The applicant's facts stay on the stage** after votes are revealed:
    scores, profile, and financial aid above the vote strip.
 5. **Context is one press away**, never first, and is never called a
-   comparison. Counts on the left; what
-   differs and the averages on the right.
+   comparison. Counts on the left; score
+   context and the averages on the right.
 6. **Only essential words.** A state the controls already show gets no
    sentence.

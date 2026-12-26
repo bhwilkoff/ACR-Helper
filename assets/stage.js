@@ -155,18 +155,18 @@
     if (c.unread) counts.append(el('p', 'muted', c.unread + ' applications have no citizenship ACR Helper can read, so are not counted.'));
     box.append(counts);
 
-    const stand = card('Where this applicant differs', 's-stand', 'Scores');
+    const stand = card('Score context', 's-stand', 'Scores');
     if (c.standouts.length) {
       const ul = el('ul');
       for (const s of c.standouts) {
         const li = el('li');
         li.append(el('strong', null, s.label + ' ' + s.value),
-          el('span', null, s.way + ' than ' + s.count + ' of ' + s.of + ' others from ' + s.place + ' (median ' + s.median + ')'));
+          el('span', null, s.place + ' median ' + s.median + ', from ' + s.of + ' others'));
         ul.append(li);
       }
       stand.append(ul);
     } else {
-      stand.append(el('p', 'muted', c.few ? 'Too few others from this country or region for context.' : 'No score or EFC is above or below nine in ten of the others.'));
+      stand.append(el('p', 'muted', c.few ? 'Too few others from this country or region for context.' : 'No score or EFC is unusual for this country or region.'));
     }
     box.append(stand);
 

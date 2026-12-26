@@ -116,7 +116,7 @@ a { color: var(--link); }
 .s-context-btn[aria-pressed="true"] .icon { color: var(--on-primary); }
 .s-context { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-content: start; gap: .6em; }
 .s-context > p { grid-column: 1 / -1; }
-/* Counts on the left, what differs over the averages on the right, so a short stage shows all three. */
+/* Counts on the left, score context over the averages on the right, so a short stage shows all three. */
 @media (min-width: 620px) {
   .s-context > .s-counts { grid-row: span 2; }
   .s-context > .s-money { grid-column: 2; }
