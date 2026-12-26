@@ -171,7 +171,7 @@
         const way = below / nums.length >= UNUSUAL ? 'higher' : above / nums.length >= UNUSUAL ? 'lower' : null;
         if (!way) continue;
         const m = median(nums);
-        standouts.push({ label: c, value: self.text[c], way, count: way === 'higher' ? below : above, of: nums.length, place: places[i].name, median: c === 'EFC' ? show(m) : String(tidy(m)) });
+        standouts.push({ label: c, value: self.text[c], of: nums.length, place: places[i].name, median: c === 'EFC' ? show(m) : String(tidy(m)) });
         break;
       }
     }

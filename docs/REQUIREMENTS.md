@@ -212,8 +212,9 @@ applicant data somewhere new. The links open in a new browser tab.
   country and region: applications in the same cycle (`Metabase Data`),
   applicants on the committee's tabs with their Yes, Maybe, No, and
   undecided, and others' average EFC, Scholarship/Grant, Loan, and WS.
-- R28. "Where this applicant differs" lists a score or EFC above or below
-  nine in ten of at least five others, with the counts and their median.
+- R28. "Score context" lists a score or EFC above or below nine in ten of at
+  least five others, with their median and how many they are. It never says
+  higher or lower, and never ranks (Ben, December 25, 2026).
 - R29. The applicant's own record shows first; the context never does.
 
 - R29a. The add-on never says "compare" or "comparison": applicants are not

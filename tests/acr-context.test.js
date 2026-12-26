@@ -35,12 +35,12 @@ test('counts applications in the same cycle, and each committee applicant once',
   assert.deepStrictEqual(c.standouts, []);
 });
 
-test('stands out only above or below nine in ten of at least five others', () => {
+test('listed only above or below nine in ten of at least five others', () => {
   const rows = [brazil(1, 99, '$500')].concat([2, 3, 4, 5, 6].map(n => brazil(n, 50 + n, '$' + n + '000')));
   const c = C.contextFor('2026-TEST-0001', null, C.parseReviewed([tab(rows)]));
   assert.strictEqual(c.noPool, true);
   assert.strictEqual(c.groups[0].applications, null);
-  assert.deepStrictEqual(c.standouts.map(s => [s.label, s.way, s.count, s.of, s.median]), [['Math Score', 'higher', 5, 5, '54'], ['EFC', 'lower', 5, 5, '$4,000']]);
+  assert.deepStrictEqual(c.standouts.map(s => [s.label, s.of, s.median]), [['Math Score', 5, '54'], ['EFC', 5, '$4,000']]);
   const four = C.contextFor('2026-TEST-0001', null, C.parseReviewed([tab(rows.slice(0, 5))]));
   assert.deepStrictEqual(four.standouts, []);
 });

@@ -393,7 +393,7 @@ decision made without a re-vote says the committee discussed it.
 **Context** on each person's own stage shows applications (from `Metabase
 Data`, same cycle), committee-tab applicants and their Yes, Maybe, and No,
 aid averages (EFC, Scholarship/Grant, Loan, WS) for the same country and UN
-region, and where the applicant's scores or EFC are above or below nine in
+region, and, under "Score context", the median of others for a score or EFC above or below nine in
 ten of at least five others. The applicant's own record always shows first.
 
 **Why:** Ben asked for "summary/comparison information". Country counts seen
