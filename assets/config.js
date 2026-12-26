@@ -18,5 +18,5 @@ window.ACR_CONFIG = {
   // The sign-in helper (worker/, decision 024), which keeps a sign-in alive
   // through a long meeting. Empty: Google's one-hour sign-in only.
   authUrl: 'https://acr-auth.benwilkoff.workers.dev',
-  version: '0.15.7',
+  version: '0.15.8',
 };

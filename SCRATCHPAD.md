@@ -8,9 +8,12 @@ everywhere instead of "comparison", and no ranking in the score card.
 Done: all shipped; `docs/ADDON-DESIGN.md` is new and binding. Seen in a real
 call (v0.15.2): sign-in through the helper on the TEST sheet, review, context
 counts, one-voter reveal with the chair named, record, and the report in Drive.
+Then, in a second call (v0.15.7, renewal forced after a minute): silent
+renewal ran three times with no window, and reading, recording, and the report
+worked on the renewed sign-in; the new layout and Context fit in Meet.
 Left, not seen in a real call: a two-voter split (vote again, decided after
-discussion, did not vote), silent renewal after an hour (the test call ended
-first), and everything after v0.15.2 (seen only in the local harness). The
+discussion, did not vote); it needs a second non-Minerva account signed in.
+The
 live Marketplace listing was not checked against `LISTING.md`. Test files
 "ACR meeting record" and "ACR record data" are in the gmail Drive.
 

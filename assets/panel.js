@@ -105,7 +105,6 @@
   window.addEventListener('resize', markMore);
 
   function show(nodes, footNodes) {
-    if (S.renewed || S.lastError) nodes = [el('p', 'muted', 'TEST renewed ' + (S.renewed || 0) + ' ' + (S.lastError || ''))].concat(nodes); // TEMPORARY
     if (S.expiring) {
       const warn = el('p', 'error', 'Your Google sign-in ends in a few minutes. ');
       const b = keyed(el('button', 'btn small', 'Stay signed in'), 'stay');
@@ -1257,7 +1256,7 @@
       code_challenge: challenge, code_challenge_method: 'S256', state,
     });
     if (hint && !choose) q.set('login_hint', hint);
-    const popup = window.open('https://accounts.google.com/o/oauth2/v2/auth?' + q, 'acr-signin'); // TEMPORARY: a tab, for one test run
+    const popup = window.open('https://accounts.google.com/o/oauth2/v2/auth?' + q, 'acr-signin', 'popup,width=520,height=680');
     preparePkce();
     if (!popup) return viewError('The sign-in window was blocked. Allow pop-ups for Meet and try again.');
     const back = () => (again && S.session ? render() : viewSignIn());
@@ -1291,7 +1290,6 @@
       renewing = API.auth('/renew', { renew: S.renew }).then(r => {
         API.setToken(r.access_token);
         S.tokenExpiresAt = Date.now() + (Number(r.expires_in) || 3600) * 1000;
-        S.renewed = (S.renewed || 0) + 1; render(); // TEMPORARY
         if (S.expiring) { S.expiring = false; render(); }
         return true;
       }, e => {
@@ -1370,7 +1368,7 @@
   setInterval(async () => {
     if (!S.tokenExpiresAt) return;
     const left = S.tokenExpiresAt - Date.now();
-    if (left < 59 * 60000 && await renewToken()) return; // TEMPORARY: was 10
+    if (left < 10 * 60000 && await renewToken()) return;
     if (!S.expiring && left < 5 * 60000) { S.expiring = true; render(); }
   }, 30000);
 
