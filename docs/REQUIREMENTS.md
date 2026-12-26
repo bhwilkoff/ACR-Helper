@@ -19,7 +19,7 @@ one applicant at a time, whether to recommend **Admit**, **Waitlist**, or
   move everyone to the next applicant.
 
 People decide; the add-on gathers. It never ranks, scores, or suggests a
-decision. It counts and averages for comparison (section 4.7), each figure
+decision. It counts and averages for context (section 4.7), each figure
 with how many it covers.
 
 ## 2. Sources
@@ -206,15 +206,19 @@ applicant data somewhere new. The links open in a new browser tab.
 - R26. `?diag=1` shows diagnostics on the panel and stage (token expiry,
   channel state, last message time). Never applicant data.
 
-### 4.7 Comparisons (Ben, December 25, 2026; decision 023)
+### 4.7 Context (Ben, December 25, 2026; decision 023)
 
-- R27. **Compare** on the main stage, per person, shows for the applicant's
+- R27. **Context** on the main stage, per person, shows for the applicant's
   country and region: applications in the same cycle (`Metabase Data`),
   applicants on the committee's tabs with their Yes, Maybe, No, and
   undecided, and others' average EFC, Scholarship/Grant, Loan, and WS.
 - R28. "Where this applicant differs" lists a score or EFC above or below
   nine in ten of at least five others, with the counts and their median.
-- R29. The applicant's own record shows first; the comparisons never do.
+- R29. The applicant's own record shows first; the context never does.
+
+- R29a. The add-on never says "compare" or "comparison": applicants are not
+  compared, and everyone who is a good fit is admitted (Ben, December 25,
+  2026).
 
 ### 4.8 Meeting record (decision 021)
 

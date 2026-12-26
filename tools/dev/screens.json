@@ -9,5 +9,5 @@
  {"js": "return click(0,'Generate report')", "wait": 2500, "shot": "08-report"},
  {"js": "return click(0,'Change the decision')", "wait": 800, "shot": "09-change"},
  {"js": "return [click(0,'Cancel'), 'ok']", "wait": 1200, "shot": "10-note"},
- {"js": "document.getElementById('stage').contentDocument.querySelector('.s-compare-btn').click(); return 'ok'", "wait": 1500, "shot": "11-compare"}
+ {"js": "document.getElementById('stage').contentDocument.querySelector('.s-context-btn').click(); return 'ok'", "wait": 1500, "shot": "11-context"}
 ]}

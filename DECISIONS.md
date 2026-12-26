@@ -388,9 +388,9 @@ majority" over "Admit and Reject both" and "Anything not unanimous".
 **How to apply:** `ACR.isSplit`. Every round stays in the record, and a
 decision made without a re-vote says the committee discussed it.
 
-## 023: Comparisons one press away, as counts and averages (2026-12-25)
+## 023: Context one press away, as counts and averages (2026-12-25)
 
-**Compare** on each person's own stage shows applications (from `Metabase
+**Context** on each person's own stage shows applications (from `Metabase
 Data`, same cycle), committee-tab applicants and their Yes, Maybe, and No,
 aid averages (EFC, Scholarship/Grant, Loan, WS) for the same country and UN
 region, and where the applicant's scores or EFC are above or below nine in
@@ -404,6 +404,11 @@ visible and after the reveal.
 score, no suggestion, no ranking. An applicant counts once however many tabs
 they are on, and a Yes on any tab counts as Yes. Each panel works it out from
 its own reading of the sheet; nothing is saved.
+
+**Amended the same day:** it is called context everywhere, never comparison.
+Ben: the committee does not compare applicants and will admit everyone who is
+a good fit, and that word could give the wrong idea. Check:
+`tests/words.test.js`.
 
 ## 024: A sign-in helper keeps a meeting signed in (2026-12-25)
 

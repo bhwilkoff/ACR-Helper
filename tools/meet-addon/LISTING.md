@@ -63,7 +63,7 @@ once for this). Minerva's name and logo stay out of the listing.
 > • Shows one applicant from the committee's spreadsheet on Meet's main stage for everyone in the call, with links to the pages a reviewer needs.
 > • Lets each member vote privately. Votes stay hidden until the chair reveals them, so each person's own judgment reaches the room first.
 > • Calls a split vote split, so the committee talks it through before deciding or votes again.
-> • Puts the applicant beside others from the same country and region: how many applied, how many were recorded Yes, and financial aid averages.
+> • Gives context on the applicant’s country and region: how many applied, how many were recorded Yes, and financial aid averages.
 > • Writes the committee's decision into the applicant's row, with a note naming who recorded it and when.
 > • Gives the chair a meeting report, with every vote and note, in the chair's own Google Drive™.
 >

@@ -47,7 +47,7 @@
   let drawn = null;
   let wide = false;
   // Each person's own choice, on their own stage.
-  let comparing = false;
+  let showingContext = false;
 
   function renderApplicant(v) {
     const a = v.applicant;
@@ -55,7 +55,7 @@
     if (!drawn || drawn.key !== key || !drawn.view.isConnected) {
       const same = drawn && drawn.id === a.id && drawn.view.isConnected;
       // A new applicant opens on their own record.
-      if (!same) { wide = false; comparing = false; }
+      if (!same) { wide = false; showingContext = false; }
       const scrolled = same ? Array.from(drawn.view.querySelectorAll('.pane'), p => [p.dataset.pane, p.scrollTop]) : [];
       const bodyTop = same ? drawn.view.querySelector('.s-body').scrollTop : 0;
       const view = el('div', 'stage-view');
@@ -70,7 +70,7 @@
         if (p) p.scrollTop = top;
       }
     }
-    drawCompare(v);
+    drawContext(v);
     drawn.foot.replaceChildren(...stageFoot(v));
     drawn.foot.hidden = !drawn.foot.childElementCount;
     markMore();
@@ -93,9 +93,9 @@
       link.referrerPolicy = 'no-referrer';
       links.append(link);
     }
-    const toggle = el('button', 's-link s-compare-btn');
+    const toggle = el('button', 's-link s-context-btn');
     toggle.type = 'button';
-    toggle.addEventListener('click', () => { comparing = !comparing; drawCompare(lastView); markMore(); });
+    toggle.addEventListener('click', () => { showingContext = !showingContext; drawContext(lastView); markMore(); });
     links.prepend(toggle);
     head.append(who, links);
     return head;
@@ -107,28 +107,28 @@
   const ENDS_FAMILY = ['average on first 4 challenges', 'expression score', 'average accomplishment score'];
   const SUMMARY = ['average on first 4 challenges', 'average accomplishment score', 'overall score'];
 
-  // The comparisons take the applicant's place until pressed again.
-  function drawCompare(v) {
+  // Context takes the applicant's place until pressed again.
+  function drawContext(v) {
     const view = drawn && drawn.view;
     if (!view) return;
-    const toggle = view.querySelector('.s-compare-btn');
-    toggle.replaceChildren(ACR_ICON(comparing ? 'Profile' : 'Scores'), el('span', null, comparing ? 'Applicant' : 'Compare'));
-    toggle.setAttribute('aria-pressed', String(comparing));
-    view.querySelector('.s-body').hidden = comparing;
-    let box = view.querySelector('.s-compare');
-    if (!comparing) { if (box) box.remove(); return; }
-    const text = JSON.stringify(v.compare || null);
+    const toggle = view.querySelector('.s-context-btn');
+    toggle.replaceChildren(ACR_ICON(showingContext ? 'Profile' : 'Scores'), el('span', null, showingContext ? 'Applicant' : 'Context'));
+    toggle.setAttribute('aria-pressed', String(showingContext));
+    view.querySelector('.s-body').hidden = showingContext;
+    let box = view.querySelector('.s-context');
+    if (!showingContext) { if (box) box.remove(); return; }
+    const text = JSON.stringify(v.context || null);
     if (box && box.dataset.text === text) return;
     const top = box ? box.scrollTop : 0;
-    const next = compareView(v);
+    const next = contextView(v);
     next.dataset.text = text;
     if (box) box.replaceWith(next); else view.querySelector('.s-body').before(next);
     next.scrollTop = top;
   }
 
-  function compareView(v) {
-    const box = pane(el('div', 's-compare'), 'Comparisons');
-    const c = v.compare;
+  function contextView(v) {
+    const box = pane(el('div', 's-context'), 'Context');
+    const c = v.context;
     if (!c || c.none) { box.append(el('p', 'muted', c ? c.none : '')); return box; }
     const table = (cls, head) => {
       const t = el('table', cls);
@@ -166,7 +166,7 @@
       }
       stand.append(ul);
     } else {
-      stand.append(el('p', 'muted', c.few ? 'Too few others from this country or region to compare.' : 'No score or EFC is above or below nine in ten of the others.'));
+      stand.append(el('p', 'muted', c.few ? 'Too few others from this country or region for context.' : 'No score or EFC is above or below nine in ten of the others.'));
     }
     box.append(stand);
 
@@ -363,11 +363,11 @@
   document.head.append(s);
 
   function harnessMock() {
-    // ?compare=1 opens the comparisons; only the harness works them out here.
-    if (params.get('compare') === '1') {
+    // ?context=1 opens the context; only the harness works them out here.
+    if (params.get('context') === '1') {
       const cs = document.createElement('script');
-      cs.src = '../../assets/acr-compare.js?v=' + ACR_CONFIG.version;
-      cs.onload = () => { params.set('compare', 'ready'); harnessMock(); };
+      cs.src = '../../assets/acr-context.js?v=' + ACR_CONFIG.version;
+      cs.onload = () => { params.set('context', 'ready'); harnessMock(); };
       document.head.append(cs);
       return;
     }
@@ -385,13 +385,13 @@
       if (state === 'hidden') v.votes = { total: 5, voters: names.slice(0, 3) };
       if (state === 'revealed' || state === 'recorded') v.votes = { total: 5, voters: names, revealed: names.map((n, k) => ({ name: n, choice: choices[k] })) };
       if (state === 'recorded') v.recorded = 'Admit';
-      const open = params.get('compare') === 'ready';
+      const open = params.get('context') === 'ready';
       if (open) {
         const tabs = ['Early Action', 'Waitlist'].map(t => ACR.parseTab(ACR_MOCK.tabs[t]));
-        v.compare = ACRCompare.compare(a.id, ACRCompare.parsePool(ACR_MOCK.tabs['Metabase Data']), ACRCompare.parseReviewed(tabs));
+        v.context = ACRContext.contextFor(a.id, ACRContext.parsePool(ACR_MOCK.tabs['Metabase Data']), ACRContext.parseReviewed(tabs));
       }
       render(v);
-      if (open) root.querySelector('.s-compare-btn').click();
+      if (open) root.querySelector('.s-context-btn').click();
     };
     document.head.append(sc);
   }
