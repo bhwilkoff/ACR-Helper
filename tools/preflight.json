@@ -19,5 +19,6 @@
       "run": "python3 tools/test_us_english.py && python3 tools/test_agent_files.py && python3 tools/test_agent_rules.py"
     }
   ],
-  "github_only": {}
+  "github_only": {
+    "shots.yml": "The engine is the template's reusable-shots.yml; GitHub checks the routes and takes the pictures."}
 }
