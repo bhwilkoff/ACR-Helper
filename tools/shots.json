@@ -1,0 +1,61 @@
+{
+ "version": 1,
+ "app": {
+  "web": {}
+ },
+ "fixture": {
+  "version": 1
+ },
+ "never_says": [
+  "Something went wrong",
+  "Couldn't load",
+  "couldn’t load",
+  "NO SUCH SCREEN"
+ ],
+ "routes": {
+  "page index.html": {
+   "web": {},
+   "expect": "Install from Google Workspace Marketplace"
+  },
+  "page 404.html": {
+   "web": {},
+   "expect": "This page doesn.t exist"
+  },
+  "page privacy": {
+   "web": {},
+   "expect": "Privacy policy Last updated"
+  },
+  "page support": {
+   "web": {},
+   "expect": "Getting started Install ACR Helper"
+  },
+  "page terms": {
+   "web": {},
+   "expect": "Terms of service Last updated"
+  },
+  "page testers": {
+   "web": {},
+   "expect": "Testing ACR Helper"
+  },
+  "page addon": {
+   "web": {},
+   "expect": "opens inside a Google Meet call"
+  },
+  "page addon/signin": {
+   "web": {},
+   "expect": "opens inside a Google Meet call",
+   "same_as": "page addon"
+  },
+  "page addon/stage": {
+   "web": {},
+   "expect": "opens inside a Google Meet call",
+   "same_as": "page addon"
+  },
+  "page addon/signin/callback": {
+   "web": {},
+   "expect": "call to sign in"
+  }
+ },
+ "cannot": {},
+ "owed": []
+}
