@@ -1,5 +1,11 @@
 {
  "version": 1,
+ "platforms": {
+  "ships": {
+   "web": "Web only (DECISIONS.md: Android, Windows, and TV were left out on purpose)"
+  },
+  "not_shipped": {}
+ },
  "app": {
   "web": {}
  },
