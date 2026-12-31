@@ -5,8 +5,8 @@
 Checked: tests 104/104; the live files match main; the real sheet's "Regular
 Decision" tab has all 34 columns the add-on reads, and "Metabase Data" has the
 three Context needs; Samantha and Cintia can edit the sheet; the sign-in
-helper's secret is accepted; a message crossed the live channel. Added
-`.github/workflows/live.yml` (daily, 6 AM MT): pages, sign-in helper, channel.
+helper's secret is accepted; a message crossed the live channel. Ben, 2026-12-31: "I
+don't need a daily test of this tool." (the daily check was removed).
 Note and Change chair passed in the local harness only.
 Not done: a real call on v0.15.10 (its sign-in window needs a press that the
 agent's tools cannot make). The committee must pick "Regular Decision" under
