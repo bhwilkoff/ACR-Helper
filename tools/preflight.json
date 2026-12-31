@@ -20,6 +20,5 @@
     }
   ],
   "github_only": {
-    "shots.yml": "The engine is the template's reusable-shots.yml; GitHub checks the routes and takes the pictures.",
-    "live.yml": "A daily check of the live site and services; it depends on the network, not on the change." }
+    "shots.yml": "The engine is the template's reusable-shots.yml; GitHub checks the routes and takes the pictures."}
 }
