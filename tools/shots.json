@@ -59,7 +59,8 @@
   },
   "page addon/signin/callback": {
    "web": {},
-   "expect": "call to sign in"
+   "expect": "opens inside a Google Meet call",
+   "same_as": "page addon"
   }
  },
  "cannot": {},

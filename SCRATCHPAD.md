@@ -1,5 +1,13 @@
 # Scratchpad
 
+## 2026-12-31: design pass on the public pages (v0.15.11)
+
+Done: the four add-on pages opened outside a call look and read the same, with a link to the steps; header lines
+match the text column; `docs/SCREENS.md` is new. Nothing inside Meet changes: only the stamps on its files.
+Open, inside Meet at 307x443 (left alone until the January calls are done): "Next undecided" touches the ends of its
+button; "Generate report" touches the votes above it after a split, and is cut off once it was discussed.
+
+
 ## 2026-12-31: ready for Regular Decision calls
 
 Checked: tests 104/104; the live files match main; the real sheet's "Regular
