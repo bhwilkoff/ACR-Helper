@@ -23,3 +23,5 @@ h2 { font-size: 20px; margin: 28px 0 6px; }
 code { font-size: 0.9em; background: var(--surface); padding: 1px 5px; border-radius: 4px; }
 li { margin: 6px 0; }
 .site-foot { width: min(728px, 100% - 32px); margin: 0 auto; padding: 16px 0; border-top: 1px solid var(--line); color: var(--text-2); font-size: 14px; }
+.way { margin: 0; }
+.way a { display: inline-flex; align-items: center; min-height: 44px; }

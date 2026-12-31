@@ -175,7 +175,7 @@ a { color: var(--link); }
 .outside-page > :not(:has(.outside)) { display: none; }
 .outside-page main { padding: 0; }
 .outside { padding: 48px 24px; text-align: center; }
-.outside p { margin: 0 0 8px; }
+.outside p { margin: 0 0 8px; text-wrap: balance; }
 .outside a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 3px; }
 .diag { position: fixed; bottom: 0; left: 0; right: 0; font: 11px/1.3 ui-monospace, Menlo, monospace; background: var(--surface-2); color: var(--text-2); padding: 4px 8px; white-space: pre-wrap; }
 
