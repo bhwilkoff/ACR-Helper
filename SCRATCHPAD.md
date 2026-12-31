@@ -1,5 +1,19 @@
 # Scratchpad
 
+## 2026-12-31: ready for Regular Decision calls
+
+Checked: tests 104/104; the live files match main; the real sheet's "Regular
+Decision" tab has all 34 columns the add-on reads, and "Metabase Data" has the
+three Context needs; Samantha and Cintia can edit the sheet; the sign-in
+helper's secret is accepted; a message crossed the live channel. Added
+`.github/workflows/live.yml` (daily, 6 AM MT): pages, sign-in helper, channel.
+Note and Change chair passed in the local harness only.
+Not done: a real call on v0.15.10 (its sign-in window needs a press that the
+agent's tools cannot make). The committee must pick "Regular Decision" under
+"Tab to review"; the list opens on "Early Action".
+The Supabase project is not in the connected Supabase account; no pause
+warning in the three inboxes.
+
 ## 2026-12-25 evening: design pass and wording (v0.15.6)
 
 Found: at Meet's sizes (panel 310x443, stage 816x455) a revealed vote hid the
