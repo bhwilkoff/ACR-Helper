@@ -14,8 +14,8 @@ For: find out what the add-on does, and get it onto a committee member's account
 | Element | Who | Came to | How often | Owner |
 | --- | --- | --- | --- | --- |
 | Install from Google Workspace Marketplace | someone joining an admissions committee | have this ready before the next call | most visits | |
-| The picture of a review | someone deciding whether to use it | get a feel for it before asking anyone else to try | many visits | |
-| What it does | someone deciding whether to use it | decide if it is worth the trouble | many visits | |
+| The picture of a review | someone deciding whether to use it | see what a committee looks at during a call | many visits | |
+| What it does | someone deciding whether to use it | know what it would do for the committee | many visits | |
 | Support | someone who got stuck | find out what to do next | some visits | |
 | Privacy | someone who answers for applicant records | be sure students' records are safe | rarely | |
 | Terms | someone who has to approve it | check nothing in it is a problem for the school | rarely | |
