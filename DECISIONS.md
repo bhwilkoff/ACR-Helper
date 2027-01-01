@@ -430,10 +430,11 @@ URI registered on the OAuth client. The warning stays as the last resort.
 ## 025: The sign-in worker keeps the Supabase project awake (2026-12-31)
 
 Supabase warned it would pause the free project. The app only uses Realtime, so the database sat idle. The worker calls
-`public.ping()` (`supabase/ping.sql`) every four hours.
+`public.ping()` (`supabase/ping.sql`) every four hours, from a Durable Object alarm (`KeepAwake`). The only thing it
+stores is the alarm time.
 
-**Why:** Ben asked that it never pause. A Cloudflare cron costs nothing and, unlike a scheduled GitHub workflow in a quiet
-public repository, is not switched off after 60 days.
+**Why:** Ben asked that it never pause. The account's five free cron triggers were all in use by other apps, and a
+scheduled GitHub workflow is switched off after 60 quiet days.
 
-**How to apply:** Supabase says a few database requests a day are typically enough, not guaranteed. If a warning still
-arrives, check the worker's cron runs before adding calls. A new project needs `ping.sql` run again.
+**How to apply:** Supabase says a few database requests a day are typically enough, not guaranteed. After deploying to a
+new account, request `/awake` once to start the alarm, and run `ping.sql` in the Supabase project.

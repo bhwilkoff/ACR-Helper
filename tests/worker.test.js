@@ -67,3 +67,20 @@ test('the scheduled ping asks the database in the app config, and a refusal is a
     await assert.rejects(ping({ ORIGIN: 'https://acr.example' }), /ping 404/);
   } finally { global.fetch = real; }
 });
+
+test('the alarm starts once and sets the next one before it pings', async () => {
+  const { KeepAwake, EVERY_MS } = await import('../worker/src/index.mjs');
+  let at = null, sets = 0;
+  const storage = { getAlarm: async () => at, setAlarm: async t => { at = t; sets++; } };
+  const real = global.fetch;
+  global.fetch = async () => { throw new Error('down'); };
+  try {
+    const keep = new KeepAwake({ storage }, { ORIGIN: 'https://acr.example' });
+    await keep.fetch();
+    await keep.fetch();
+    assert.strictEqual(sets, 1);
+    const before = Date.now();
+    await assert.rejects(keep.alarm(), /down/);
+    assert.ok(at >= before + EVERY_MS);
+  } finally { global.fetch = real; }
+});
