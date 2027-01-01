@@ -10,6 +10,10 @@ CLIENT_ID = "29360684398-1g2skem2bt2m6kq7ufc6o3iubc2b74fl.apps.googleusercontent
 ORIGIN = "https://acr.humanshaped.org"
 REDIRECT_URI = "https://acr.humanshaped.org/addon/signin/callback/"
 
+# The database ping that keeps the free Supabase project from pausing.
+[triggers]
+crons = ["23 */4 * * *"]
+
 # Nothing is logged: requests carry one-time codes and sealed renewal keys.
 [observability]
 enabled = false

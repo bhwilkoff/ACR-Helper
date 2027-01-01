@@ -426,3 +426,14 @@ Google hands out a renewal key only on a consent screen, so sign-in asks with
 `prompt=consent`. Google's one-window button (`initCodeClient`) cannot ask
 that, which is why the window returns to `addon/signin/callback/`, a redirect
 URI registered on the OAuth client. The warning stays as the last resort.
+
+## 025: The sign-in worker keeps the Supabase project awake (2026-12-31)
+
+Supabase warned it would pause the free project. The app only uses Realtime, so the database sat idle. The worker calls
+`public.ping()` (`supabase/ping.sql`) every four hours.
+
+**Why:** Ben asked that it never pause. A Cloudflare cron costs nothing and, unlike a scheduled GitHub workflow in a quiet
+public repository, is not switched off after 60 days.
+
+**How to apply:** Supabase says a few database requests a day are typically enough, not guaranteed. If a warning still
+arrives, check the worker's cron runs before adding calls. A new project needs `ping.sql` run again.
