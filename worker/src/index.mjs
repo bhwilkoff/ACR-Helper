@@ -90,7 +90,27 @@ export async function ping(env) {
   if (!r.ok) throw new Error('ping ' + r.status);
 }
 
+// The account's five cron triggers are taken, so one Durable Object wakes itself.
+export const EVERY_MS = 4 * 3600e3;
+export class KeepAwake {
+  constructor(ctx, env) { this.ctx = ctx; this.env = env; }
+  // Starts the alarm if none is set; never moves one that is.
+  async fetch() {
+    if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 5000);
+    return new Response(null, { status: 204 });
+  }
+  async alarm() {
+    // The next one first, so a failed ping never ends the chain.
+    await this.ctx.storage.setAlarm(Date.now() + EVERY_MS);
+    await ping(this.env);
+  }
+}
+
 export default {
-  fetch: (request, env) => handle(request, env),
-  scheduled: (event, env, ctx) => ctx.waitUntil(ping(env)),
+  fetch(request, env, ctx) {
+    if (new URL(request.url).pathname === '/awake') {
+      return env.KEEP.get(env.KEEP.idFromName('one')).fetch(request);
+    }
+    return handle(request, env);
+  },
 };
