@@ -47,3 +47,23 @@ test('a passing fault at Google keeps the renewal key usable', async () => {
     assert.strictEqual((await handle(post('/renew', { renew }), env, 1)).status, 401);
   });
 });
+
+test('the scheduled ping asks the database in the app config, and a refusal is an error', async () => {
+  const { ping } = await import('../worker/src/index.mjs');
+  const config = require('node:fs').readFileSync(require('node:path').join(__dirname, '../assets/config.js'), 'utf8');
+  const real = global.fetch;
+  const asked = [];
+  let status = 200;
+  global.fetch = async (url, o) => {
+    asked.push([url, o.headers && o.headers.apikey]);
+    return new Response(url.endsWith('config.js') ? config : '', { status: url.endsWith('config.js') ? 200 : status });
+  };
+  try {
+    await ping({ ORIGIN: 'https://acr.example' });
+    assert.strictEqual(asked[0][0], 'https://acr.example/assets/config.js');
+    assert.match(asked[1][0], /^https:\/\/[a-z]+\.supabase\.co\/rest\/v1\/rpc\/ping$/);
+    assert.ok(asked[1][1]);
+    status = 404;
+    await assert.rejects(ping({ ORIGIN: 'https://acr.example' }), /ping 404/);
+  } finally { global.fetch = real; }
+});

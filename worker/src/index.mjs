@@ -77,4 +77,20 @@ export async function handle(request, env, now = Date.now()) {
   return answer(404, { error: 'path' });
 }
 
-export default { fetch: (request, env) => handle(request, env) };
+// Supabase pauses a free project whose database sits idle for a week, and this
+// app only uses its message relay (decision 025). Throws, so a failed run shows.
+export async function ping(env) {
+  const get = (url, headers) => fetch(url, { headers, signal: AbortSignal.timeout(20000) });
+  // The project's address and public key have one home: the app's own config.
+  const config = await (await get(env.ORIGIN + '/assets/config.js')).text();
+  const [, url] = config.match(/supabaseUrl: '([^']+)'/) || [];
+  const [, key] = config.match(/supabaseKey: '([^']+)'/) || [];
+  if (!url || !key) throw new Error('ping: no Supabase address in config.js');
+  const r = await get(url + '/rest/v1/rpc/ping', { apikey: key });
+  if (!r.ok) throw new Error('ping ' + r.status);
+}
+
+export default {
+  fetch: (request, env) => handle(request, env),
+  scheduled: (event, env, ctx) => ctx.waitUntil(ping(env)),
+};
