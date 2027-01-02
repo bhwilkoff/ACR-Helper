@@ -1,0 +1,355 @@
+{
+ "pairs": {
+  "page 404.html|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798752476.776793,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-404-html-8b056f/web-1440-wide.webp",
+   "hash": "1860186038003000100000000000000000000000000000000000000000000000",
+   "key": "717a088902dee304.d3fc6015.c3aa9744.1",
+   "sha": "b6b737fe3e35fec8fa7b8fc9bbbc918f401cc608c56a97badd015d7f9f068bfa",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page 404.html",
+   "time": 1798650487.7507439,
+   "words": "ACR Helper Privacy Terms Support This page doesn't exist. Home Support"
+  },
+  "page 404.html|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798752463.9550319,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-404-html-8b056f/web-375-wide.webp",
+   "hash": "a80093009b18cc80a4808000c000000000000000000000000000000000000000",
+   "key": "717a088902dee304.d3fc6015.c3aa9744.1",
+   "sha": "3eabcf53d21fe1d7d8827f9fa7c50f1ffab73b3eebc80d63019c20fc2aa2b835",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page 404.html",
+   "time": 1798650475.5557988,
+   "words": "ACR Helper Privacy Terms Support This page doesn't exist. Home Support"
+  },
+  "page addon/signin/callback|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-signin-callback-1a1395/web-1440-wide.webp",
+   "hash": "0680070001000000000000000000000000000000000000000000000000000000",
+   "key": "5fc56b00c6c84324.4e929d8b.c3aa9744.1",
+   "sha": "87a2ad9b1d8e0a957bc8a2fc3fc9bf7d666e18b731c997919387028e823f63e1",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page addon/signin/callback",
+   "time": 1798752479.2473116,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page addon/signin/callback|web, 375 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-signin-callback-1a1395/web-375-wide.webp",
+   "hash": "10a01ea00c800400000000000000000000000000000000000000000000000000",
+   "key": "5fc56b00c6c84324.4e929d8b.c3aa9744.1",
+   "sha": "9575801fba76ffc7fed476c5cd98b5d46d49607bca22aca694f5d3065e85b603",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page addon/signin/callback",
+   "time": 1798752466.5277865,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page addon/signin|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798752480.407829,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-signin-a270d1/web-1440-wide.webp",
+   "hash": "0680070001000000000000000000000000000000000000000000000000000000",
+   "key": "845655cc3b8a2803.4e929d8b.c3aa9744.1",
+   "sha": "182a447b33860c5329ea88e2412974ec5a12b00c6d26cebd1188ce6e312f0a76",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page addon/signin",
+   "time": 1798650491.281105,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page addon/signin|web, 375 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-signin-a270d1/web-375-wide.webp",
+   "hash": "10a01ea00c800400000000000000000000000000000000000000000000000000",
+   "key": "845655cc3b8a2803.4e929d8b.c3aa9744.1",
+   "sha": "9575801fba76ffc7fed476c5cd98b5d46d49607bca22aca694f5d3065e85b603",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page addon/signin",
+   "time": 1798752467.7525296,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page addon/stage|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798752481.5742257,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-stage-8d065e/web-1440-wide.webp",
+   "hash": "0700070000000000000000000000000000000000000000000000000000000000",
+   "key": "103b1126c4483c88.4e929d8b.c3aa9744.1",
+   "sha": "2f50607d1449e18645d8eff0723e3ddfa4a2f982e9af68d79d52da21aec4b67c",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page addon/stage",
+   "time": 1798650492.4200573,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page addon/stage|web, 375 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-stage-8d065e/web-375-wide.webp",
+   "hash": "10a01ea00c800400000000000000000000000000000000000000000000000000",
+   "key": "103b1126c4483c88.4e929d8b.c3aa9744.1",
+   "sha": "9575801fba76ffc7fed476c5cd98b5d46d49607bca22aca694f5d3065e85b603",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page addon/stage",
+   "time": 1798752469.018695,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page addon|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-ec2a64/web-1440-wide.webp",
+   "hash": "0680070001000000000000000000000000000000000000000000000000000000",
+   "key": "eb7edf659309909b.4e929d8b.c3aa9744.1",
+   "sha": "87a2ad9b1d8e0a957bc8a2fc3fc9bf7d666e18b731c997919387028e823f63e1",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page addon",
+   "time": 1798752477.9910405,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page addon|web, 375 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-addon-ec2a64/web-375-wide.webp",
+   "hash": "10a01ea00c800400000000000000000000000000000000000000000000000000",
+   "key": "eb7edf659309909b.4e929d8b.c3aa9744.1",
+   "sha": "9575801fba76ffc7fed476c5cd98b5d46d49607bca22aca694f5d3065e85b603",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page addon",
+   "time": 1798752465.2875001,
+   "words": "ACR Helper opens inside a Google Meet call. How to open it"
+  },
+  "page index.html|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-index-html-fe6f69/web-1440-wide.webp",
+   "hash": "18601860184015a018001a201ce03ac03b601e601a6018401a001a6010001920",
+   "key": "fb731876047602c3.7845371c.c3aa9744.1",
+   "sha": "607326ab4ac2de89a7d6316823dac1d5af85c6d095343b58cf8a4ac2a4bf12f9",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page index.html",
+   "time": 1798752482.8414,
+   "words": "ACR Helper Privacy Terms Support ACR Helper A Google Meet\u2122 add-on for an admissions review committee that decides on one applicant at a time, together, from a shared Google Sheets\u2122 spreadsheet. Install from Google Workspace Marketplace What it does Shows one applicant from the committee's spreadsheet on Meet's main stage for everyone in the call, with links to the pages a reviewer needs. Lets each member vote privately. Votes stay hidden until the chair reveals them, so each person's own judgment reaches the room first. Calls a split vote split, so the committee talks it through before deciding or votes again. Gives context on the applicant's country and region: how many applied, how many were recorded Yes, and financial aid averages. Writes the committee's decision into the applicant's row, with a note naming who recorded it and when. Gives the chair a meeting report, with every vote and note, in the chair's own Google Drive\u2122. Who can use it Only people whose own Google account can open the committee's spreadsheet. ACR Helper checks this with Google every time it opens and keeps no list of its own. Someone in the call without access sees nothing from the sheet. What it never does It never sends the spreadsheet or the votes to a server of its own. The one record it makes stays in the chair's own Google Drive\u2122. It never ranks, scores, or recommends a decision. People decide. Read the privacy policy for the details, or get support. ACR Helper is made by Ben Wilkoff. Google Meet\u2122, Google Sheets\u2122, and Google Drive\u2122 are trademarks of Google LLC."
+  },
+  "page index.html|web, 375 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-index-html-fe6f69/web-375-wide.webp",
+   "hash": "a8009b00d300aa00e92086a88b30ce0cc8ecf164a4e6ac38c026e8249000e200",
+   "key": "fb731876047602c3.7845371c.c3aa9744.1",
+   "sha": "6c3504e52d36f2d8ab586d4fd5637a0bafac4d057686f336ee54c441316c8fda",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page index.html",
+   "time": 1798752470.3018296,
+   "words": "ACR Helper Privacy Terms Support ACR Helper A Google Meet\u2122 add-on for an admissions review committee that decides on one applicant at a time, together, from a shared Google Sheets\u2122 spreadsheet. Install from Google Workspace Marketplace What it does Shows one applicant from the committee's spreadsheet on Meet's main stage for everyone in the call, with links to the pages a reviewer needs. Lets each member vote privately. Votes stay hidden until the chair reveals them, so each person's own judgment reaches the room first. Calls a split vote split, so the committee talks it through before deciding or votes again. Gives context on the applicant's country and region: how many applied, how many were recorded Yes, and financial aid averages. Writes the committee's decision into the applicant's row, with a note naming who recorded it and when. Gives the chair a meeting report, with every vote and note, in the chair's own Google Drive\u2122. Who can use it Only people whose own Google account can open the committee's spreadsheet. ACR Helper checks this with Google every time it opens and keeps no list of its own. Someone in the call without access sees nothing from the sheet. What it never does It never sends the spreadsheet or the votes to a server of its own. The one record it makes stays in the chair's own Google Drive\u2122. It never ranks, scores, or recommends a decision. People decide. Read the privacy policy for the details, or get support. ACR Helper is made by Ben Wilkoff. Google Meet\u2122, Google Sheets\u2122, and Google Drive\u2122 are trademarks of Google LLC."
+  },
+  "page privacy|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798752484.1444433,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-privacy-8e1804/web-1440-wide.webp",
+   "hash": "18601040380018001c0018001c601800192019601920180018001a4019a01920",
+   "key": "5692f047d310c4ef.fde90942.c3aa9744.1",
+   "sha": "ccaa92e8b3176d4549522cc8d3fbc47f33b8d5a1b871eeb2f70678dc6b6ecc32",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page privacy",
+   "time": 1798650494.9119446,
+   "words": "ACR Helper Privacy Terms Support Privacy policy Last updated December 25, 2026. ACR Helper is a Google Meet\u2122 add-on made by Ben Wilkoff. This page says what it reads, what it writes, and where information goes. What ACR Helper asks Google for Your name and email address (the openid, email, and profile permissions), to show the committee who has voted and to name the person who recorded a decision. Access to only the files you choose for it (the drive.file permission). The first time you open ACR Helper, Google's own file picker asks you to choose the committee's spreadsheet; ACR Helper can open that spreadsheet and nothing else in your Google Drive\u2122. It uses it to check that you can open it, to read its rows, to keep a hidden tab in it holding the key that encrypts the call's messages, for the chair, to write the committee's decision into the applicant's row, to add notes to that row (the chair's own notes and the notes other members send to the chair's add-on, each with its author's name), and to count and average the applicants in it by country and region, which it shows beside the applicant and does not save. For the chair, it also makes the meeting record in the chair's own Drive and updates it (see below). When someone in the call asks for access and you press Share, ACR Helper shares the spreadsheet with that one person, view only; it never changes sharing on its own. Where spreadsheet information goes Rows are read from Google directly into your own browser, inside Meet, and shown only to you. They are never sent to a server run by ACR Helper, never stored in a database, a log, or your browser's storage. The one copy ACR Helper makes is the meeting record in the chair's own Google Drive. Everyone in the call sees the same applicant because each person's own add-on reads the row itself, with that person's own Google permission. The access token Google gives your browser stays in memory and is gone when the add-on closes. The meeting record So the committee can audit its decisions, the chair's add-on keeps a record of each meeting in the chair's own Google Drive: every round of votes by name, who did not vote, the decision recorded, and the applicant's notes, as a Google Doc and a data file. It is private to the chair's account unless the chair shares it, stays until the chair deletes it, and is never sent anywhere else. Every member of the call sees the votes once the chair reveals them. Votes and messages between add-ons To keep everyone on the same applicant and to collect votes, add-ons in the same call send each other short messages through Supabase Realtime, a message relay. Every message is encrypted in your browser before it leaves, with a key that only people who can open the spreadsheet can read; the relay sees only scrambled data and stores nothing. Votes are sealed so that only the chair's add-on can open them, and only when the chair reveals them; if the chair hands the chair to someone else, the chair's add-on seals the votes again so that only the new chair's add-on can open them. The relay keeps no votes; after the reveal they are kept only in the chair's meeting record described above. A note a member writes travels the same encrypted way to the chair's add-on, which adds it to the spreadsheet; the relay never sees it. Someone in the call who cannot open the spreadsheet yet can ask for access from the side panel. Their add-on sends their name and email address over the same relay, encrypted with a key tied to this call and this spreadsheet, so that the chair's add-on can show the request. Nothing is stored, and the spreadsheet stays closed to them until someone who can share it presses Share. Staying signed in A committee meeting can outlast the one hour a Google sign-in lasts. So that you are not asked to sign in again, a small sign-in service run by ACR Helper on Cloudflare exchanges Google's one-time sign-in code for your access token and renews it during the meeting. It receives the code and a renewal key, never your spreadsheet, your votes, or your password, and it stores and logs nothing. The renewal key is encrypted so that only that service can use it, is held only in your add-on's memory, is gone when you close it, and is refused after 12 hours. What is kept in your browser Only the email address you last signed in with, so Google can skip asking which account to use, and a marker that ACR Helper has opened the spreadsheet in this browser. Nothing from the spreadsheet is kept. How sensitive data is protected Applicant information in the spreadsheet is sensitive. ACR Helper protects it in these ways: One copy, in Google. ACR Helper runs no database, and its sign-in service never sees spreadsheet data. Apart from the chair's meeting record in the chair's own Drive, spreadsheet data is never stored, logged, cached, or backed up by ACR Helper. Encryption in transit. Every connection, to Google's servers and to the message relay, uses HTTPS or secure WebSockets (TLS). Messages between add-ons are also encrypted end to end in your browser with AES-256-GCM before they are sent, so the relay cannot read them. Votes are additionally sealed with an elliptic-curve key (ECDH P-256) so that only the chair's add-on can open them, and only on reveal. Access control by Google. Every read and write is made with your own Google permission, and Google checks the spreadsheet's sharing on every request. ACR Helper keeps no list of who is allowed in; being removed from the spreadsheet removes access the next time the add-on opens. Least access. ACR Helper can open only the spreadsheet you choose for it in Google's own file picker, and no other file in your Google Drive\u2122. Short-lived credentials. Google's access token is held only in memory, expires within an hour, and is never written to storage or logs. ACR Helper never sees your password. Hardened pages. The add-on's pages load code only from ACR Helper's own site and Google, under a strict Content Security Policy, and send no referrer to links they open. There are no analytics, advertising, or tracking scripts. Retention and deletion. ACR Helper retains no user data on any server, so there is nothing to delete on our side. The decisions and notes live in the committee's own spreadsheet, and the meeting record in the chair's Drive, both under their control. Reporting a problem. If you believe information has been exposed, write to the contact below; we will respond, investigate, and tell affected users what happened. Google API Services User Data Policy ACR Helper's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Information from Google is not used for advertising, not sold, not transferred to others except as described above to run the add-on, and not used to train any artificial intelligence or machine learning model. Removing access You can remove ACR Helper's access at any time at myaccount.google.com/permissions. Being removed from the committee's spreadsheet also ends your access to everything in ACR Helper the next time it opens. Contact Questions about privacy: benwilkoff@gmail.com. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  },
+  "page privacy|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798752471.632604,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-privacy-8e1804/web-375-wide.webp",
+   "hash": "a80093009300b300a220a45095d494b0eea066a0655ce68c66a863a86ab06690",
+   "key": "5692f047d310c4ef.fde90942.c3aa9744.1",
+   "sha": "e136ef074843b32957738998cc4e4e3587fd14325a1db0a4fce30c10b95d26df",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page privacy",
+   "time": 1798650482.8826356,
+   "words": "ACR Helper Privacy Terms Support Privacy policy Last updated December 25, 2026. ACR Helper is a Google Meet\u2122 add-on made by Ben Wilkoff. This page says what it reads, what it writes, and where information goes. What ACR Helper asks Google for Your name and email address (the openid, email, and profile permissions), to show the committee who has voted and to name the person who recorded a decision. Access to only the files you choose for it (the drive.file permission). The first time you open ACR Helper, Google's own file picker asks you to choose the committee's spreadsheet; ACR Helper can open that spreadsheet and nothing else in your Google Drive\u2122. It uses it to check that you can open it, to read its rows, to keep a hidden tab in it holding the key that encrypts the call's messages, for the chair, to write the committee's decision into the applicant's row, to add notes to that row (the chair's own notes and the notes other members send to the chair's add-on, each with its author's name), and to count and average the applicants in it by country and region, which it shows beside the applicant and does not save. For the chair, it also makes the meeting record in the chair's own Drive and updates it (see below). When someone in the call asks for access and you press Share, ACR Helper shares the spreadsheet with that one person, view only; it never changes sharing on its own. Where spreadsheet information goes Rows are read from Google directly into your own browser, inside Meet, and shown only to you. They are never sent to a server run by ACR Helper, never stored in a database, a log, or your browser's storage. The one copy ACR Helper makes is the meeting record in the chair's own Google Drive. Everyone in the call sees the same applicant because each person's own add-on reads the row itself, with that person's own Google permission. The access token Google gives your browser stays in memory and is gone when the add-on closes. The meeting record So the committee can audit its decisions, the chair's add-on keeps a record of each meeting in the chair's own Google Drive: every round of votes by name, who did not vote, the decision recorded, and the applicant's notes, as a Google Doc and a data file. It is private to the chair's account unless the chair shares it, stays until the chair deletes it, and is never sent anywhere else. Every member of the call sees the votes once the chair reveals them. Votes and messages between add-ons To keep everyone on the same applicant and to collect votes, add-ons in the same call send each other short messages through Supabase Realtime, a message relay. Every message is encrypted in your browser before it leaves, with a key that only people who can open the spreadsheet can read; the relay sees only scrambled data and stores nothing. Votes are sealed so that only the chair's add-on can open them, and only when the chair reveals them; if the chair hands the chair to someone else, the chair's add-on seals the votes again so that only the new chair's add-on can open them. The relay keeps no votes; after the reveal they are kept only in the chair's meeting record described above. A note a member writes travels the same encrypted way to the chair's add-on, which adds it to the spreadsheet; the relay never sees it. Someone in the call who cannot open the spreadsheet yet can ask for access from the side panel. Their add-on sends their name and email address over the same relay, encrypted with a key tied to this call and this spreadsheet, so that the chair's add-on can show the request. Nothing is stored, and the spreadsheet stays closed to them until someone who can share it presses Share. Staying signed in A committee meeting can outlast the one hour a Google sign-in lasts. So that you are not asked to sign in again, a small sign-in service run by ACR Helper on Cloudflare exchanges Google's one-time sign-in code for your access token and renews it during the meeting. It receives the code and a renewal key, never your spreadsheet, your votes, or your password, and it stores and logs nothing. The renewal key is encrypted so that only that service can use it, is held only in your add-on's memory, is gone when you close it, and is refused after 12 hours. What is kept in your browser Only the email address you last signed in with, so Google can skip asking which account to use, and a marker that ACR Helper has opened the spreadsheet in this browser. Nothing from the spreadsheet is kept. How sensitive data is protected Applicant information in the spreadsheet is sensitive. ACR Helper protects it in these ways: One copy, in Google. ACR Helper runs no database, and its sign-in service never sees spreadsheet data. Apart from the chair's meeting record in the chair's own Drive, spreadsheet data is never stored, logged, cached, or backed up by ACR Helper. Encryption in transit. Every connection, to Google's servers and to the message relay, uses HTTPS or secure WebSockets (TLS). Messages between add-ons are also encrypted end to end in your browser with AES-256-GCM before they are sent, so the relay cannot read them. Votes are additionally sealed with an elliptic-curve key (ECDH P-256) so that only the chair's add-on can open them, and only on reveal. Access control by Google. Every read and write is made with your own Google permission, and Google checks the spreadsheet's sharing on every request. ACR Helper keeps no list of who is allowed in; being removed from the spreadsheet removes access the next time the add-on opens. Least access. ACR Helper can open only the spreadsheet you choose for it in Google's own file picker, and no other file in your Google Drive\u2122. Short-lived credentials. Google's access token is held only in memory, expires within an hour, and is never written to storage or logs. ACR Helper never sees your password. Hardened pages. The add-on's pages load code only from ACR Helper's own site and Google, under a strict Content Security Policy, and send no referrer to links they open. There are no analytics, advertising, or tracking scripts. Retention and deletion. ACR Helper retains no user data on any server, so there is nothing to delete on our side. The decisions and notes live in the committee's own spreadsheet, and the meeting record in the chair's Drive, both under their control. Reporting a problem. If you believe information has been exposed, write to the contact below; we will respond, investigate, and tell affected users what happened. Google API Services User Data Policy ACR Helper's use and transfer of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. Information from Google is not used for advertising, not sold, not transferred to others except as described above to run the add-on, and not used to train any artificial intelligence or machine learning model. Removing access You can remove ACR Helper's access at any time at myaccount.google.com/permissions. Being removed from the committee's spreadsheet also ends your access to everything in ACR Helper the next time it opens. Contact Questions about privacy: benwilkoff@gmail.com. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  },
+  "page support|web, 1440 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-support-16409f/web-1440-wide.webp",
+   "hash": "187010701000190018001b8019001e20186018601d0018c01e00184019a01820",
+   "key": "55490ed97e33c9c6.880dba71.c3aa9744.1",
+   "sha": "b8cacda0e1da42365f69109846d18c1dba97742c944a0dad94bfcdcc33093187",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page support",
+   "time": 1798752485.4779644,
+   "words": "ACR Helper Privacy Terms Support Support Write to benwilkoff@gmail.com. Say what you pressed and what the add-on showed; never send applicant information. Getting started Install ACR Helper once from the Google Workspace Marketplace. Join the committee's Google Meet\u2122 call from a computer, in Chrome. Open Activities, then Add-ons, then ACR Helper, and press Sign in with Google. Use the account the committee's spreadsheet is shared with. The first time only, Google's file picker opens in the side panel. Select the committee's spreadsheet and press Select. If you close the picker, press Choose the spreadsheet to open it again. When the chair starts a review, press the activity icon at the top right of Meet, then Join activity. On the main stage, Context shows applications, recorded decisions, and financial aid for the applicant's country and region. Press Applicant to go back. When no choice has more than half the votes, the chair presses Vote again, or Decide after discussion. The chair presses Generate report for the meeting record, a Google Doc in the chair's own Drive. It is also saved as the meeting goes. Anyone in the review can press Write a note; the note is added to the applicant's row with your name and the date. The chair can pass the chair to someone else: once they have ACR Helper open in the call, press Change chair, choose them, and press Make chair. The new chair needs edit access to the spreadsheet. If something is wrong \"This review's spreadsheet isn't shared with you.\" Press Ask the chair for access. The chair's side panel shows your request; when the chair presses Share, Google's file picker opens for you and you join the review. \"ACR Helper needs permission to open the review spreadsheet.\" Sign in again and allow access on Google's screen. The file picker shows no spreadsheet. The spreadsheet isn't shared with the account you signed in with. The side panel says which account that is. If it's the wrong one, close the picker and press Use another account; otherwise press Ask the chair for access. The main stage does not open. The call's host settings must let contributors share add-on activities. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  },
+  "page support|web, 375 wide": {
+   "build": "web:local",
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-support-16409f/web-375-wide.webp",
+   "hash": "a8009b009200a000ba54a84c8800e260e660ee60e0a4f2d0eaa86308e788e934",
+   "key": "55490ed97e33c9c6.880dba71.c3aa9744.1",
+   "sha": "1d37a7e1213325b342614ecdac431c4aef0dbc6909b994459a8417fc0fa03212",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.112 on Linux",
+   "surface": "page support",
+   "time": 1798752472.9162583,
+   "words": "ACR Helper Privacy Terms Support Support Write to benwilkoff@gmail.com. Say what you pressed and what the add-on showed; never send applicant information. Getting started Install ACR Helper once from the Google Workspace Marketplace. Join the committee's Google Meet\u2122 call from a computer, in Chrome. Open Activities, then Add-ons, then ACR Helper, and press Sign in with Google. Use the account the committee's spreadsheet is shared with. The first time only, Google's file picker opens in the side panel. Select the committee's spreadsheet and press Select. If you close the picker, press Choose the spreadsheet to open it again. When the chair starts a review, press the activity icon at the top right of Meet, then Join activity. On the main stage, Context shows applications, recorded decisions, and financial aid for the applicant's country and region. Press Applicant to go back. When no choice has more than half the votes, the chair presses Vote again, or Decide after discussion. The chair presses Generate report for the meeting record, a Google Doc in the chair's own Drive. It is also saved as the meeting goes. Anyone in the review can press Write a note; the note is added to the applicant's row with your name and the date. The chair can pass the chair to someone else: once they have ACR Helper open in the call, press Change chair, choose them, and press Make chair. The new chair needs edit access to the spreadsheet. If something is wrong \"This review's spreadsheet isn't shared with you.\" Press Ask the chair for access. The chair's side panel shows your request; when the chair presses Share, Google's file picker opens for you and you join the review. \"ACR Helper needs permission to open the review spreadsheet.\" Sign in again and allow access on Google's screen. The file picker shows no spreadsheet. The spreadsheet isn't shared with the account you signed in with. The side panel says which account that is. If it's the wrong one, close the picker and press Use another account; otherwise press Ask the chair for access. The main stage does not open. The call's host settings must let contributors share add-on activities. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  },
+  "page terms|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798752486.7789848,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-terms-4b6747/web-1440-wide.webp",
+   "hash": "186018601c00188035201a001800186019a01880184018001600184000000000",
+   "key": "63c5d4a3f3a6b48b.8d1dfd52.c3aa9744.1",
+   "sha": "9b389d98d0a54c6d44675b011dd082951d6783f5b68fe600ca9cac73452e5ce4",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page terms",
+   "time": 1798650497.6701105,
+   "words": "ACR Helper Privacy Terms Support Terms of service Last updated November 19, 2026. ACR Helper is a free Google Meet\u2122 add-on made by Ben Wilkoff. By using it you agree to these terms. Use. Use ACR Helper only with spreadsheets you are allowed to open, and follow your organization's rules for the information in them. Do not record or share a call in which applicant information is shown, unless your organization allows it. Your data. Your spreadsheet and its contents stay yours and stay in Google. The privacy policy says what ACR Helper reads and writes. Decisions. ACR Helper gathers information and records the decision people make. It does not make or recommend decisions, and responsibility for every decision stays with the people who make it. No warranty. ACR Helper is provided as is, without warranties of any kind. To the extent the law allows, Ben Wilkoff is not liable for any loss arising from its use. Changes. These terms may change; the date above says when they last did. Contact: benwilkoff@gmail.com. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  },
+  "page terms|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798752474.2295294,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-terms-4b6747/web-375-wide.webp",
+   "hash": "a8009b009200a560a224a48ca550692075ac7320ea08e2e8ea80e2b069206c44",
+   "key": "63c5d4a3f3a6b48b.8d1dfd52.c3aa9744.1",
+   "sha": "2874fbe22accb4807f4142a073d364fcce7818628beece80877d57c7c7168f63",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page terms",
+   "time": 1798650485.3806136,
+   "words": "ACR Helper Privacy Terms Support Terms of service Last updated November 19, 2026. ACR Helper is a free Google Meet\u2122 add-on made by Ben Wilkoff. By using it you agree to these terms. Use. Use ACR Helper only with spreadsheets you are allowed to open, and follow your organization's rules for the information in them. Do not record or share a call in which applicant information is shown, unless your organization allows it. Your data. Your spreadsheet and its contents stay yours and stay in Google. The privacy policy says what ACR Helper reads and writes. Decisions. ACR Helper gathers information and records the decision people make. It does not make or recommend decisions, and responsibility for every decision stays with the people who make it. No warranty. ACR Helper is provided as is, without warranties of any kind. To the extent the law allows, Ben Wilkoff is not liable for any loss arising from its use. Changes. These terms may change; the date above says when they last did. Contact: benwilkoff@gmail.com. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  },
+  "page testers|web, 1440 wide": {
+   "build": "web:local",
+   "checked": 1798752488.107999,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-testers-f5bc74/web-1440-wide.webp",
+   "hash": "186018601800190019001c00180019601b801a40180018801c401c0018000000",
+   "key": "07d55b36bd4a4a42.53a3f5db.c3aa9744.1",
+   "sha": "45e8b4ca9092e74681992e482dbc6d68f1617978d0e39bb933e91ba248986fb5",
+   "shape": "web, 1440 wide",
+   "size": [
+    1440,
+    900
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page testers",
+   "time": 1798650498.9271066,
+   "words": "ACR Helper Privacy Terms Support Testing ACR Helper Use a computer and Chrome, signed in with the Google account you were invited with. Once, before the call Install ACR Helper from the Google Workspace Marketplace. If you installed the earlier test deployment from Google Cloud, uninstall it there, so Meet does not list ACR Helper twice. In the Meet call Open Activities (the shapes icon at the bottom right), then Add-ons, then ACR Helper. When the chair starts the review, Meet shows Join activity. Press it. In the side panel, press Sign in with Google. The first time only, Google's window asks you to allow access to the Drive files you use with this app; press Continue. The first time only, Google's file picker opens in the side panel. Select the TEST spreadsheet and press Select. If Chrome is signed in to several Google accounts, Google asks which one to use: choose the one you are using in the call. If the picker shows no spreadsheet, the TEST spreadsheet isn't shared with you yet. Close the picker and press Ask the chair for access; the chair presses Share in their side panel, and the review opens for you. The test uses a spreadsheet of made-up applicants. If something looks wrong, tell the chair what you pressed and what you saw. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  },
+  "page testers|web, 375 wide": {
+   "build": "web:local",
+   "checked": 1798752475.5385754,
+   "commit": "5474a674fab3e2f3ab06cd6af3748e1470a5383d",
+   "file": "p/page-testers-f5bc74/web-375-wide.webp",
+   "hash": "a80093009304aa30a8b0b090f238ea90ecc06a54d400ecee608eeb44ea2474d8",
+   "key": "07d55b36bd4a4a42.53a3f5db.c3aa9744.1",
+   "sha": "74a3927779e7b9332124b76615c29aeaf650e6c05ab7680be5f35ef0d4a947f7",
+   "shape": "web, 375 wide",
+   "size": [
+    750,
+    1624
+   ],
+   "source": "headless Chrome 159.0.8154.58",
+   "surface": "page testers",
+   "time": 1798650486.567691,
+   "words": "ACR Helper Privacy Terms Support Testing ACR Helper Use a computer and Chrome, signed in with the Google account you were invited with. Once, before the call Install ACR Helper from the Google Workspace Marketplace. If you installed the earlier test deployment from Google Cloud, uninstall it there, so Meet does not list ACR Helper twice. In the Meet call Open Activities (the shapes icon at the bottom right), then Add-ons, then ACR Helper. When the chair starts the review, Meet shows Join activity. Press it. In the side panel, press Sign in with Google. The first time only, Google's window asks you to allow access to the Drive files you use with this app; press Continue. The first time only, Google's file picker opens in the side panel. Select the TEST spreadsheet and press Select. If Chrome is signed in to several Google accounts, Google asks which one to use: choose the one you are using in the call. If the picker shows no spreadsheet, the TEST spreadsheet isn't shared with you yet. Close the picker and press Ask the chair for access; the chair presses Share in their side panel, and the review opens for you. The test uses a spreadsheet of made-up applicants. If something looks wrong, tell the chair what you pressed and what you saw. ACR Helper is made by Ben Wilkoff. Google Meet\u2122 and Google Sheets\u2122 are trademarks of Google LLC."
+  }
+ },
+ "version": 1
+}
